@@ -35,7 +35,7 @@ export function GuideTab({ trip, dest }: { trip: Trip; dest: Destination }) {
             {busy ? <Spinner label="Preparando la guía…" /> : (<><Icon name="sparkle" /> <span>Preparar la guía</span></>)}
           </button>
         ) : (
-          <p className="muted">Activa el asistente en Ajustes para prepararla.</p>
+          <p className="muted">Funciona al abrir Planificator desde Claude.</p>
         )}
       </div>
     );
@@ -47,7 +47,9 @@ export function GuideTab({ trip, dest }: { trip: Trip; dest: Destination }) {
         <a href="#g-food" onClick={jump}>Qué comer</a>
         <a href="#g-tips" onClick={jump}>Consejos</a>
         {g.phrases.length > 0 && <a href="#g-say" onClick={jump}>Frases</a>}
-        <a href="#g-sos" onClick={jump}>Emergencias</a>
+        <a href="#g-sos" onClick={jump} className="sos-link">
+          <Icon name="phone" size={18} /> Emergencias
+        </a>
       </nav>
 
       <section className="g-intro">
@@ -76,8 +78,8 @@ export function GuideTab({ trip, dest }: { trip: Trip; dest: Destination }) {
         <div className="food-grid">
           {g.foods.map((f, i) => (
             <article key={i} className="food">
-              <span className="food-kind">{f.kind}</span>
               <h3>{f.name}</h3>
+              {f.kind && <p className="food-kind">{f.kind}</p>}
               <p>{f.desc}</p>
               {f.tip && (
                 <p className="it-tip">

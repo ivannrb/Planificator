@@ -262,7 +262,7 @@ function tripText(trip: Trip): string {
 
 // ---------- Hojas de edición ----------
 
-function EditTrip({ trip, onClose }: { trip: Trip; onClose: () => void }) {
+export function EditTrip({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   const [t, setT] = useState({ ...trip });
   const save = () => {
     mutate(trip.id, (x) => {

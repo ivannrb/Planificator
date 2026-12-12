@@ -103,6 +103,7 @@ export interface ChatMsg {
   text: string;
   ts: number;
   actions?: string[]; // cambios que hizo el asistente en el plan
+  undone?: boolean; // el viajero deshizo esos cambios
   sources?: { title: string; url: string }[]; // webs consultadas
 }
 

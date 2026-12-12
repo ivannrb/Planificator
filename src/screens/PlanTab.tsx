@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, KIND_COLOR, KIND_LABEL } from '../components/Icons';
+import { Icon, KIND_LABEL } from '../components/Icons';
 import { MapView, type MapPoint } from '../components/MapView';
 import { ExtLink, Sheet, Spinner, toast } from '../components/ui';
 import { useAI } from '../lib/ai';
@@ -394,13 +394,11 @@ function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Dest
             {ideas.map((it) => (
               <li key={it.name} className="near">
                 <div>
-                  <p className="it-meta">
-                    <span className="it-kind" style={{ color: KIND_COLOR[it.kind] }}>
-                      <Icon name={it.kind} size={16} /> {KIND_LABEL[it.kind]}
-                    </span>
-                    {it.tip && <span>{it.tip}</span>}
-                  </p>
                   <h4>{it.name}</h4>
+                  <p className="near-sub">
+                    <Icon name={it.kind} size={16} /> {KIND_LABEL[it.kind]}
+                    {it.tip && `, ${it.tip}`}
+                  </p>
                   <p>{it.desc}</p>
                   <div className="it-actions">
                     <button className="btn sm primary" disabled={added.has(it.name)} onClick={() => addIdea(it)}>

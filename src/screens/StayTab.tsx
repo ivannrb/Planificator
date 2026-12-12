@@ -112,12 +112,8 @@ export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
             {ideas.places.map((p, i) => (
               <li key={i} className="near">
                 <div>
-                  <p className="it-meta">
-                    {p.kind && <span className="it-kind">{p.kind}</span>}
-                    {p.zone && <span>{p.zone}</span>}
-                    {p.price && <span>{p.price}</span>}
-                  </p>
                   <h3>{p.name}</h3>
+                  {placeLine(p) && <p className="near-sub">{placeLine(p)}</p>}
                   <p>{p.why}</p>
                   <div className="it-actions">
                     {p.url ? (
@@ -206,4 +202,11 @@ function StayForm({ dest, onClose, onSave }: { dest: Destination; onClose: () =>
       )}
     </Sheet>
   );
+}
+
+/** «Hotel en Trastevere, ≈ 170 €/noche»: datos debajo del nombre, en una frase. */
+function placeLine(p: { kind: string; zone: string; price: string }) {
+  const what = p.kind || (p.zone ? 'Está' : '');
+  const where = p.zone ? `${what} en ${p.zone}` : what;
+  return [where, p.price].filter(Boolean).join(', ');
 }

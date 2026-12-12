@@ -11,6 +11,9 @@ import type { ChatMsg, Destination, Trip } from '../types';
 
 type Msg = ChatMsg & { sources?: Source[] };
 
+/** Cómo estaba el plan antes de que el asistente lo cambiara (solo en esta sesión). */
+const undoMem = new Map<string, { before: Destination[]; at: number }>();
+
 export function ChatTab({ trip, dest }: { trip: Trip; dest: Destination }) {
   const { ai, loading } = useAI();
   const [text, setText] = useState('');
@@ -74,6 +77,10 @@ export function ChatTab({ trip, dest }: { trip: Trip; dest: Destination }) {
     while (messages.length && messages[0].role !== 'user') messages.shift();
 
     const actions: string[] = [];
+    const before = structuredClone(getTrip(trip.id)!.destinations);
+    const remember = (msgId: string) => {
+      if (actions.length) undoMem.set(msgId, { before, at: getTrip(trip.id)?.updatedAt ?? 0 });
+    };
     const ctrl = new AbortController();
     abort.current = ctrl;
     setLive({ text: '', status: 'Pensando…' });
@@ -95,9 +102,14 @@ export function ChatTab({ trip, dest }: { trip: Trip; dest: Destination }) {
         sources: res.sources.length ? res.sources : undefined,
       };
       mutate(trip.id, (t) => t.chat.push(reply));
+      remember(reply.id);
     } catch (e) {
       const m = (e as Error).message;
-      if (actions.length) mutate(trip.id, (t) => t.chat.push({ id: uid(), role: 'assistant', text: 'He hecho estos cambios:', ts: Date.now(), actions }));
+      if (actions.length) {
+        const id = uid();
+        mutate(trip.id, (t) => t.chat.push({ id, role: 'assistant', text: 'Se cortó la respuesta, pero ya había hecho estos cambios:', ts: Date.now(), actions }));
+        remember(id);
+      }
       if (!/Cancelado/.test(m)) setErr(m);
     } finally {
       setLive(null);
@@ -146,7 +158,25 @@ export function ChatTab({ trip, dest }: { trip: Trip; dest: Destination }) {
                     <Icon name="check" size={18} /> {a}
                   </li>
                 ))}
+                {m.undone && <li className="undone">Deshiciste estos cambios.</li>}
               </ul>
+            )}
+            {m.actions && !m.undone && undoMem.get(m.id)?.at === trip.updatedAt && (
+              <button
+                className="btn sm ghost msg-undo"
+                onClick={() => {
+                  const u = undoMem.get(m.id);
+                  if (!u) return;
+                  undoMem.delete(m.id);
+                  mutate(trip.id, (t) => {
+                    t.destinations = u.before;
+                    const mm = t.chat.find((x) => x.id === m.id);
+                    if (mm) mm.undone = true;
+                  });
+                }}
+              >
+                <Icon name="refresh" size={18} /> <span>Deshacer estos cambios</span>
+              </button>
             )}
             {m.sources && (
               <p className="msg-src">

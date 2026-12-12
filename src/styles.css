@@ -101,8 +101,6 @@ button { cursor: pointer; }
 .link-btn.center { display: block; margin: 8px auto; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .row-btns .btn { flex: 1 1 160px; }
-.file-btn { position: relative; overflow: hidden; margin-bottom: 10px; }
-.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
 /* ---------- Billete ---------- */
 
@@ -156,7 +154,7 @@ button { cursor: pointer; }
 .steps3 span { color: var(--muted); }
 .home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 18px; }
 .home-head h1 { margin: 0; }
-.trip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+.trip-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
 .trip-card { display: block; padding: 0; border: 0; background: none; text-align: left; border-radius: 16px; transition: transform 0.12s; }
 .trip-card:hover { transform: translateY(-2px); }
 .trip-card:active { transform: none; }
@@ -167,16 +165,6 @@ button { cursor: pointer; }
 .banner.warn { background: var(--warn-bg); color: var(--danger); font-weight: 600; }
 
 /* Hoy, durante el viaje */
-.today { border: 2px solid var(--ink); border-radius: 20px; padding: 18px; margin: 4px 0 26px; display: grid; gap: 4px; }
-.today-where { margin: 0; font-weight: 600; color: var(--muted); }
-.today h2 { margin: 0; }
-.today p { margin: 0; }
-.today .t-next { background: var(--sun); color: var(--sun-ink); border-radius: 14px; padding: 14px 16px; margin-top: 10px; }
-.today .t-next b { font: 700 28px/1.05 var(--cond); display: block; margin: 2px 0; }
-.today .t-next small { font-size: 16px; font-weight: 600; }
-.today .t-next .btn.primary { background: var(--sun-ink); border-color: var(--sun-ink); color: #fff; }
-.today .t-next .btn.ghost { border-color: color-mix(in srgb, var(--sun-ink) 35%, transparent); color: var(--sun-ink); }
-.today .it-actions { margin-top: 10px; }
 
 /* ---------- Cuestionario ---------- */
 
@@ -224,7 +212,6 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .chips.big .chip-btn { min-height: 52px; font-size: 18px; }
 
 .options { display: grid; gap: 10px; }
-.options.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .option {
   position: relative; display: grid; gap: 2px; text-align: left; padding: 16px 54px 16px 18px; border-radius: 16px;
   border: 2px solid var(--line); background: var(--paper); min-height: 72px;
@@ -296,11 +283,8 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .day-pill.today::after { content: ''; position: absolute; top: 7px; left: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 2px var(--paper); }
 .pill-done { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--done); color: var(--done-ink); display: grid; place-items: center; border: 2px solid var(--paper); }
 .day-head { margin: 6px 0 14px; }
-.eyebrow { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 600; margin: 0 0 4px; }
-.eyebrow .chip { font-size: 14px; }
 .day-head h2 { font-size: clamp(32px, 7vw, 42px); margin-bottom: 4px; }
 
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: 15px; font-weight: 600; background: var(--sun); color: var(--sun-ink); }
 
 .map { width: 100%; height: 300px; border-radius: 18px; overflow: hidden; background: var(--mist); margin-bottom: 14px; z-index: 0; position: relative; }
 .map.sketch { display: block; color: var(--ink); }
@@ -329,8 +313,6 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .btn.sm { padding-inline: 14px; gap: 7px; }
 .item.done .it-main { opacity: 0.6; }
 .item.done h3 { text-decoration: line-through; text-decoration-thickness: 2px; }
-.it-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 16px; color: var(--muted); margin: 0 0 2px; font-weight: 500; }
-.it-meta > span { display: inline-flex; align-items: center; gap: 5px; }
 .it-time { color: var(--ink); font-weight: 700; }
 .it-kind { color: var(--muted); }
 .it-main h3 { font-size: 27px; margin: 0 0 6px; }
@@ -349,7 +331,8 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 
 .near-list { list-style: none; padding: 0; margin: 0 0 18px; display: grid; }
 .near { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.near h4 { margin: 2px 0 4px; font-size: 24px; }
+.near h3, .near h4 { margin: 2px 0 2px; font-size: 24px; }
+.near-sub { color: var(--muted); font-size: 16px; }
 .near p { margin-bottom: 4px; }
 
 /* ---------- Guía ---------- */
@@ -370,7 +353,7 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .food h3 { margin: 0; font-size: 26px; }
 .food p { margin: 0; }
 .food .btn { margin-top: auto; align-self: flex-start; }
-.food-kind { align-self: flex-start; font-size: 15px; font-weight: 600; color: var(--muted); }
+.food-kind { margin: -4px 0 0; font-size: 16px; color: var(--muted); }
 .tips { list-style: none; padding: 0; margin: 0; display: grid; }
 .tips li { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .tips b { font: 700 22px var(--cond); }
@@ -394,7 +377,6 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .search-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .search-btns .btn { padding-inline: 8px; font-size: 17px; }
 .search-btns .btn svg { display: none; }
-.big-link { min-height: 60px; justify-content: flex-start; }
 .zone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .zone { background: var(--mist); border-radius: 16px; padding: 16px 18px; }
 .zone h3 { font-size: 26px; }
@@ -455,7 +437,7 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 
 .toast {
   display: flex; align-items: center; gap: 14px; justify-content: center;
-  position: fixed; left: 50%; bottom: calc(100px + var(--safe-b)); translate: -50% 0; z-index: 200; max-width: min(92vw, 520px);
+  position: fixed; left: 50%; bottom: calc(100px + var(--safe-b)); translate: -50% 0; z-index: 200; width: max-content; max-width: min(92vw, 520px);
   background: var(--ink); color: var(--paper); padding: 14px 20px; border-radius: 16px; font-weight: 600; text-align: center;
   transition: opacity 0.2s, transform 0.2s; pointer-events: none;
 }
@@ -526,3 +508,19 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .item.done .it-main { opacity: 1; }
 .item.done h3, .item.done .it-desc, .item.done .it-top, .item.done .it-tip { opacity: 0.6; }
 .route-btn.ghost { min-height: 56px; font-size: 18px; }
+.msg-undo { margin-top: 10px; background: var(--paper); }
+.msg-actions .undone { color: var(--muted); font-weight: 500; }
+
+/* Emergencias siempre a la vista: primera píldora, en rojo */
+.guide-nav a.sos-link { order: -1; gap: 6px; color: var(--danger); border-color: var(--danger); }
+.guide-nav a.sos-link:hover { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+
+/* Inicio: lista de viajes con editar / borrar */
+.trip-group { font-size: 26px; margin: 26px 0 12px; }
+.home-head + section .trip-group { margin-top: 4px; }
+.trip-row { display: grid; gap: 8px; }
+.trip-card { width: 100%; }
+.trip-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.trip-actions .btn.del { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.trip-actions .btn.del:hover { border-color: var(--danger); }
+.tk-next { margin: 8px 0 0; font-size: 16px; font-weight: 600; line-height: 1.3; }

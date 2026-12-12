@@ -85,16 +85,18 @@ export const toast = (text: string, undo?: () => void) => pushToast?.({ text, un
 
 export function Toaster() {
   const [msg, setMsg] = useState<ToastMsg | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Un solo temporizador: un aviso nuevo nunca se cierra por el reloj del anterior.
+  const show = (m: ToastMsg, ms: number) => {
+    setMsg(m);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setMsg(null), ms);
+  };
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    pushToast = (m) => {
-      setMsg(m);
-      clearTimeout(timer);
-      timer = setTimeout(() => setMsg(null), m.undo ? 7000 : 3200);
-    };
+    pushToast = (m) => show(m, m.undo ? 7000 : 3200);
     return () => {
       pushToast = null;
-      clearTimeout(timer);
+      clearTimeout(timer.current);
     };
   }, []);
   return (
@@ -105,8 +107,7 @@ export function Toaster() {
           className="toast-undo"
           onClick={() => {
             msg.undo?.();
-            setMsg({ text: 'Deshecho' });
-            setTimeout(() => setMsg(null), 1600);
+            show({ text: 'Deshecho' }, 1600);
           }}
         >
           Deshacer
