@@ -135,7 +135,7 @@ export function tripBrief(trip: Trip, dest: Destination): string {
     `- Les interesa: ${trip.interests.length ? trip.interests.join(', ') : 'un poco de todo'}`,
     `- Alojamiento: ${dest.stay ? `${dest.stay.name}${dest.stay.address ? `, ${dest.stay.address}` : ''}` : 'todavía no lo tienen'}`,
   ];
-  if (trip.notes.trim()) lines.push(`- Importante: ${trip.notes.trim()}`);
+  if (trip.notes.trim()) lines.push(`- Cómo se imaginan el viaje, en sus palabras (tenlo muy en cuenta): ${trip.notes.trim()}`);
   const others = trip.destinations.filter((d) => d.id !== dest.id).map((d) => d.name);
   if (others.length) lines.push(`- Este destino forma parte de un viaje que también incluye: ${others.join(', ')}`);
   lines.push(`- Hoy es ${longDate(todayStr())} de ${todayStr().slice(0, 4)}`);

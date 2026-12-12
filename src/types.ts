@@ -108,6 +108,19 @@ export interface ChatMsg {
   sources?: { title: string; url: string }[]; // webs consultadas
 }
 
+/** Foto del álbum. La imagen vive en los archivos de Claude (`/_blob/<id>`); aquí solo los datos. */
+export interface Photo {
+  id: string; // id del archivo en Claude
+  destId: string;
+  taken: string; // "YYYY-MM-DD HH:MM", hora local del sitio (de la foto o del archivo)
+  lat: number | null; // ubicación de la foto, si la trae
+  lng: number | null;
+  dayIdx: number | null;
+  itemId: string | null; // parada a la que pertenece (por GPS o por la hora)
+  w: number;
+  h: number;
+}
+
 export interface Trip {
   id: string;
   v: 1;
@@ -123,6 +136,7 @@ export interface Trip {
   notes: string;
   destinations: Destination[];
   chat: ChatMsg[];
+  photos?: Photo[];
 }
 
 export interface TripDraft {

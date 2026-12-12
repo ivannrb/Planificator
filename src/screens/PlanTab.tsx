@@ -18,6 +18,12 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
   const [sheet, setSheet] = useState<'' | 'add' | 'near' | 'change'>('');
   const [itemSheet, setItemSheet] = useState<string>('');
   const [highlight, setHighlight] = useState('');
+  const [openId, setOpenId] = useState('');
+  const [nearFrom, setNearFrom] = useState('');
+  const openNear = (from = '') => {
+    setNearFrom(from);
+    setSheet('near');
+  };
   const pillsRef = useRef<HTMLDivElement>(null);
   const setIdx = (i: number) => {
     dayMem.set(dest.id, i);
@@ -94,7 +100,7 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
       </section>
 
       {i === ti && pending.length > 0 && (
-        <NextUp it={pending[0]} dest={dest} trip={trip} onDone={() => toggle(pending[0].id)} onNear={() => setSheet('near')} />
+        <NextUp it={pending[0]} dest={dest} trip={trip} onDone={() => toggle(pending[0].id)} onNear={() => openNear(pending[0].id)} />
       )}
 
       {day.items.length > 0 && (
@@ -113,6 +119,7 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
             onPick={(k) => {
               if (k === 'stay') return;
               setHighlight(k);
+              setOpenId(k);
               document.getElementById(`it-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               setTimeout(() => setHighlight(''), 1800);
             }}
@@ -129,8 +136,11 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
             dest={dest}
             trip={trip}
             hl={highlight === it.id}
+            open={openId === it.id}
+            onOpen={() => setOpenId(openId === it.id ? '' : it.id)}
             onToggle={() => toggle(it.id)}
             onMore={() => setItemSheet(it.id)}
+            onNear={() => openNear(it.id)}
           />
         ))}
       </ol>
@@ -141,7 +151,7 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
         <button className="btn" onClick={() => setSheet('add')}>
           <Icon name="plus" /> <span>Añadir algo</span>
         </button>
-        <button className="btn" onClick={() => setSheet('near')}>
+        <button className="btn" onClick={() => openNear()}>
           <Icon name="locate" /> <span>¿Qué hay cerca?</span>
         </button>
         <button className="btn" onClick={() => setSheet('change')}>
@@ -175,6 +185,7 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
           trip={trip}
           dest={dest}
           dayIdx={i}
+          from={nearFrom}
           onClose={() => setSheet('')}
           onAdd={(it) => {
             edit((d) => d.days[i].items.push(it));
@@ -198,46 +209,56 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
 
 const dur = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 2) / 2} h` : `${m} min`);
 
-function ItemCard({ it, n, dest, trip, hl, onToggle, onMore }: { it: Item; n: number; dest: Destination; trip: Trip; hl: boolean; onToggle: () => void; onMore: () => void }) {
-  const meta = [it.mins ? dur(it.mins) : '', it.price].filter(Boolean).join(', ');
+function ItemCard({ it, n, dest, trip, hl, open, onOpen, onToggle, onMore, onNear }: { it: Item; n: number; dest: Destination; trip: Trip; hl: boolean; open: boolean; onOpen: () => void; onToggle: () => void; onMore: () => void; onNear: () => void }) {
+  const meta = [KIND_LABEL[it.kind], it.mins ? dur(it.mins) : '', it.price].filter(Boolean).join(' · ');
+  const body = `itb-${it.id}`;
   return (
-    <li id={`it-${it.id}`} className={`item${it.done ? ' done' : ''}${hl ? ' hl' : ''}`}>
+    <li id={`it-${it.id}`} className={`item${it.done ? ' done' : ''}${hl ? ' hl' : ''}${open ? ' open' : ''}`}>
       <button className="check" onClick={onToggle} aria-pressed={it.done} aria-label={it.done ? `Desmarcar ${it.name}` : `Marcar ${it.name} como hecho`}>
-        {it.done ? <Icon name="check" size={24} stroke={3} /> : <span>{n}</span>}
+        {it.done ? <Icon name="check" size={20} stroke={3} /> : <span>{n}</span>}
       </button>
       <div className="it-main">
-        <p className="it-top">
-          {it.time && <span className="it-time">{it.time}</span>}
-          <span className="it-kind">
-            <Icon name={it.kind} size={16} /> {KIND_LABEL[it.kind]}
+        <button className="it-head" onClick={onOpen} aria-expanded={open} aria-controls={body}>
+          <span className="it-top">
+            {it.time && <b className="it-time">{it.time}</b>}
+            <span className="it-kind">
+              <Icon name={it.kind} size={15} /> {meta}
+            </span>
           </span>
-          {meta && <span className="it-dur">{meta}</span>}
-        </p>
-        <h3>{it.name}</h3>
-        {it.desc && <p className="it-desc">{it.desc}</p>}
-        {it.tip && (
-          <p className="it-tip">
-            <Icon name="bulb" size={18} /> {it.tip}
-          </p>
-        )}
-        {it.note && (
-          <p className="it-note">
-            <Icon name="note" size={18} /> {it.note}
-          </p>
-        )}
-        <div className="it-actions">
-          {!it.done && (
-            <ExtLink href={mapsDirections(it, dest, trip)} className="btn sm primary" icon="nav">
-              Cómo llegar
-            </ExtLink>
-          )}
-          <button className={`btn sm ghost mark${it.done ? ' is-done' : ''}`} onClick={onToggle} aria-pressed={it.done}>
-            <Icon name={it.done ? 'refresh' : 'check'} size={18} /> <span>{it.done ? 'Desmarcar' : 'Hecho'}</span>
-          </button>
-        </div>
-        <button className="icon-btn it-more" onClick={onMore} aria-label={`Más opciones de ${it.name}`}>
-          <Icon name="more" />
+          <span className="it-name">{it.name}</span>
+          <Icon name="chevron" size={20} className="it-chev" />
         </button>
+        {open && (
+          <div className="it-body" id={body}>
+            {it.desc && <p className="it-desc">{it.desc}</p>}
+            {it.tip && (
+              <p className="it-tip">
+                <Icon name="bulb" size={17} /> {it.tip}
+              </p>
+            )}
+            {it.note && (
+              <p className="it-note">
+                <Icon name="note" size={17} /> {it.note}
+              </p>
+            )}
+            <div className="it-actions">
+              {!it.done && (
+                <ExtLink href={mapsDirections(it, dest, trip)} className="btn sm primary" icon="nav">
+                  Cómo llegar
+                </ExtLink>
+              )}
+              <button className={`btn sm ghost mark${it.done ? ' is-done' : ''}`} onClick={onToggle} aria-pressed={it.done}>
+                <Icon name={it.done ? 'refresh' : 'check'} size={18} /> <span>{it.done ? 'Desmarcar' : 'Hecho'}</span>
+              </button>
+              <button className="btn sm ghost" onClick={onNear}>
+                <Icon name="locate" size={18} /> <span>¿Qué hay cerca?</span>
+              </button>
+              <button className="btn sm ghost" onClick={onMore} aria-label={`Más opciones de ${it.name}`}>
+                <Icon name="more" size={18} /> <span>Más</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </li>
   );
@@ -333,19 +354,21 @@ function AddItem({ onClose, onAdd }: { dest: Destination; onClose: () => void; o
 
 // ---------- Qué hay cerca ----------
 
-function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Destination; dayIdx: number; onClose: () => void; onAdd: (it: Item) => void }) {
+function Nearby({ trip, dest, dayIdx, from, onClose, onAdd }: { trip: Trip; dest: Destination; dayIdx: number; from: string; onClose: () => void; onAdd: (it: Item) => void }) {
   const { ai } = useAI();
   const day = dest.days[dayIdx];
   // Puntos de partida posibles: lo siguiente por hacer, el alojamiento, o el centro
   const anchors = useMemo(() => {
     const a: { key: string; name: string; lat: number | null; lng: number | null }[] = [];
-    const next = day.items.find((x) => !x.done && x.lat != null);
+    const picked = day.items.find((x) => x.id === from);
+    if (picked) a.push({ key: picked.id, name: picked.name, lat: picked.lat, lng: picked.lng });
+    const next = day.items.find((x) => !x.done && x.lat != null && x.id !== from);
     if (next) a.push({ key: next.id, name: next.name, lat: next.lat, lng: next.lng });
     if (dest.stay) a.push({ key: 'stay', name: dest.stay.name, lat: dest.stay.lat, lng: dest.stay.lng });
     for (const it of day.items) if (it.lat != null && !a.some((x) => x.key === it.id)) a.push({ key: it.id, name: it.name, lat: it.lat, lng: it.lng });
     a.push({ key: 'center', name: `Centro de ${dest.name}`, lat: dest.lat, lng: dest.lng });
     return a.slice(0, 6);
-  }, [day, dest]);
+  }, [day, dest, from]);
   const [anchor, setAnchor] = useState(anchors[0]);
   const [ideas, setIdeas] = useState<Item[] | null>(null);
   const [err, setErr] = useState('');
@@ -367,6 +390,12 @@ function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Dest
     await Promise.all(tasks);
     setLoading(false);
   };
+
+  // Abierto desde una parada: busca directamente alrededor de ella
+  useEffect(() => {
+    if (from && ai && anchors[0]?.key === from) search(anchors[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ai]);
 
   const addIdea = (it: Item) => {
     onAdd({ ...it, id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36) });

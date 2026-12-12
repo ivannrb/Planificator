@@ -155,16 +155,31 @@ export function Wizard() {
       title: '¿Cuántos sois?',
       ok: d.adults > 0,
       body: (
-        <div className="people-grid">
-          <div className="field">
-            <span>Adultos</span>
-            <Stepper value={d.adults} min={1} max={20} onChange={(n) => up({ adults: n })} label="adultos" />
+        <>
+          <div className="people-grid">
+            <div className="field">
+              <span>Adultos</span>
+              <Stepper value={d.adults} min={1} max={20} onChange={(n) => up({ adults: n })} label="adultos" />
+            </div>
+            <div className="field">
+              <span>Niños (hasta 12 años)</span>
+              <Stepper value={d.kids} min={0} max={10} onChange={(n) => up({ kids: n })} label="niños" />
+            </div>
           </div>
-          <div className="field">
-            <span>Niños (hasta 12 años)</span>
-            <Stepper value={d.kids} min={0} max={10} onChange={(n) => up({ kids: n })} label="niños" />
-          </div>
-        </div>
+          <label className="field idea-field">
+            <span>
+              ¿Cómo te imaginas el viaje? <small>Opcional</small>
+            </span>
+            <textarea
+              className="big-input"
+              rows={3}
+              maxLength={600}
+              value={d.notes}
+              onChange={(e) => up({ notes: e.target.value })}
+              placeholder="Por ejemplo: vamos con mis padres, nos gusta comer bien y andar poco. Queremos ver los mercados de Navidad."
+            />
+          </label>
+        </>
       ),
     },
   ];

@@ -15,12 +15,14 @@ import { PlanTab } from './PlanTab';
 import { GuideTab } from './GuideTab';
 import { StayTab } from './StayTab';
 import { ChatTab } from './ChatTab';
+import { PhotosTab } from './PhotosTab';
 
-type Tab = 'plan' | 'guia' | 'dormir' | 'chat';
+type Tab = 'plan' | 'guia' | 'dormir' | 'fotos' | 'chat';
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'plan', label: 'Plan', icon: 'list' },
   { id: 'guia', label: 'Guía', icon: 'book' },
   { id: 'dormir', label: 'Dormir', icon: 'bed' },
+  { id: 'fotos', label: 'Fotos', icon: 'photos' },
   { id: 'chat', label: 'Preguntar', icon: 'chat' },
 ];
 
@@ -108,6 +110,7 @@ export function TripScreen({ trip }: { trip: Trip }) {
           {tab === 'plan' && <PlanTab key={dest.id} trip={trip} dest={dest} onAddDest={() => setSheet('add')} />}
           {tab === 'guia' && <GuideTab key={dest.id} trip={trip} dest={dest} />}
           {tab === 'dormir' && <StayTab key={dest.id} trip={trip} dest={dest} />}
+          {tab === 'fotos' && <PhotosTab key={dest.id} trip={trip} dest={dest} />}
           {tab === 'chat' && <ChatTab key={dest.id} trip={trip} dest={dest} />}
         </main>
       )}

@@ -3,6 +3,9 @@ import type { ItemKind } from '../types';
 const P: Record<string, string> = {
   back: 'M15 18l-6-6 6-6',
   next: 'M9 6l6 6-6 6',
+  chevron: 'M6 9l6 6 6-6',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4V8zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  photos: 'M4 5h16v14H4V5zM4 15l4.5-4.5 4 4 3-3L20 16M15.5 9.5a1 1 0 1 0 0-.01',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6 6l12 12M18 6L6 18',
@@ -52,10 +55,10 @@ const P: Record<string, string> = {
   otro: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 };
 
-export function Icon({ name, size = 22, stroke = 2 }: { name: string; size?: number; stroke?: number }) {
+export function Icon({ name, size = 22, stroke = 2, className = '' }: { name: string; size?: number; stroke?: number; className?: string }) {
   return (
     <svg
-      className="ic"
+      className={className ? `ic ${className}` : 'ic'}
       width={size}
       height={size}
       viewBox="0 0 24 24"
