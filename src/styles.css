@@ -524,3 +524,9 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .trip-actions .btn.del { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 .trip-actions .btn.del:hover { border-color: var(--danger); }
 .tk-next { margin: 8px 0 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
+
+/* Copia de seguridad, discreta al pie del inicio */
+.backup { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.backup label.btn { cursor: pointer; }
+.backup label.btn:focus-within { outline: 3px solid var(--link); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

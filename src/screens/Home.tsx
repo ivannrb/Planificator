@@ -3,6 +3,7 @@ import { Logo } from '../components/Logo';
 import { Icon } from '../components/Icons';
 import { Ticket, stubFor } from '../components/Ticket';
 import { Confirm, toast } from '../components/ui';
+import { saveBackup, loadBackup } from '../lib/backup';
 import { go, tripHash } from '../lib/nav';
 import { removeTrip, useStore } from '../lib/store';
 import { people, progress, shortDate, todayIndex, tripRange, tripStatus } from '../lib/util';
@@ -74,8 +75,41 @@ export function Home() {
         <Icon name={backend === 'cloud' ? 'cloud' : 'pin'} size={18} />
         {backend === 'cloud'
           ? 'Tus viajes se guardan en tu cuenta de Claude: los verás en el móvil y en el ordenador.'
-          : 'Tus viajes se guardan en este dispositivo.'}
+          : 'Tus viajes se guardan en este móvil. Haz de vez en cuando una copia para no perderlos.'}
       </p>
+      <div className="backup">
+        {trips.length > 0 && (
+          <button
+            className="btn sm ghost"
+            onClick={async () => {
+              const r = await saveBackup(trips);
+              if (r === 'downloaded') toast('Copia descargada');
+              else if (r === 'shared') toast('Copia guardada');
+            }}
+          >
+            <Icon name="download" /> <span>Guardar copia</span>
+          </button>
+        )}
+        <label className="btn sm ghost">
+          <Icon name="upload" /> <span>Recuperar copia</span>
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="visually-hidden"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              try {
+                const n = await loadBackup(f);
+                toast(n ? `Recuperados ${n} ${n === 1 ? 'viaje' : 'viajes'}` : 'Esos viajes ya estaban aquí');
+              } catch (err) {
+                toast((err as Error).message);
+              }
+            }}
+          />
+        </label>
+      </div>
 
       {editing && <EditTrip trip={editing} onClose={() => setEditing(null)} />}
       {deleting && (
