@@ -10,6 +10,7 @@ export const KINDS = [
   'paseo',
   'mirador',
   'compras',
+  'mercado',
   'naturaleza',
   'espectaculo',
   'transporte',

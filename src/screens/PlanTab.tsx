@@ -294,7 +294,7 @@ function DayNote({ value, onSave }: { value: string; onSave: (v: string) => void
 
 // ---------- Añadir a mano ----------
 
-const ADD_KINDS: ItemKind[] = ['monumento', 'museo', 'comida', 'paseo', 'mirador', 'compras', 'espectaculo', 'otro'];
+const ADD_KINDS: ItemKind[] = ['monumento', 'museo', 'comida', 'paseo', 'mirador', 'mercado', 'compras', 'espectaculo', 'otro'];
 
 function AddItem({ onClose, onAdd }: { dest: Destination; onClose: () => void; onAdd: (it: Item) => void }) {
   const [name, setName] = useState('');

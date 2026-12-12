@@ -14,7 +14,7 @@ export interface MapPoint {
 
 export function MapView({ points, onPick }: { points: MapPoint[]; onPick?: (key: string) => void }) {
   if (points.length === 0) return null;
-  return <Sketch points={points} onPick={onPick} />;
+  return <Sketch points={nearHome(points)} onPick={onPick} />;
 }
 
 function Sketch({ points, onPick }: { points: MapPoint[]; onPick?: (key: string) => void }) {
@@ -123,4 +123,18 @@ function wrap(name: string, max: number): string[] {
   if (!a) return [name.slice(0, max - 1) + '…'];
   const b = words.join(' ');
   return [a, b.length > max ? b.slice(0, max - 1) + '…' : b];
+}
+
+/** Si el alojamiento queda lejos de las visitas del día, no se dibuja: aplastaría todo el croquis en una esquina. */
+function nearHome(points: MapPoint[]): MapPoint[] {
+  const stops = points.filter((p) => !p.home);
+  if (stops.length < 2 || stops.length === points.length) return points;
+  // Escala del croquis (ancho 1, alto 0,6) con y sin el alojamiento: si encoge más de 1,6 veces, fuera
+  const scale = (ps: MapPoint[]) => {
+    const k = Math.cos((ps[0].lat * Math.PI) / 180);
+    const xs = ps.map((p) => p.lng * k);
+    const ys = ps.map((p) => p.lat);
+    return Math.min(1 / Math.max(Math.max(...xs) - Math.min(...xs), 0.002), 0.6 / Math.max(Math.max(...ys) - Math.min(...ys), 0.002));
+  };
+  return scale(points) * 1.6 < scale(stops) ? stops : points;
 }

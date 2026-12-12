@@ -13,6 +13,7 @@ export type ItemKind =
   | 'paseo'
   | 'mirador'
   | 'compras'
+  | 'mercado'
   | 'naturaleza'
   | 'espectaculo'
   | 'transporte'
