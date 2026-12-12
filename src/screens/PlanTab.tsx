@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, KIND_LABEL } from '../components/Icons';
-import { MapView, type MapPoint } from '../components/MapView';
 import { ExtLink, Sheet, Spinner, toast } from '../components/ui';
 import { useAI } from '../lib/ai';
 import { mapsDayRoute, mapsDirections, mapsPlace } from '../lib/links';
@@ -17,7 +16,6 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
   const [idx, setIdxS] = useState(() => dayMem.get(dest.id) ?? (ti >= 0 ? ti : 0));
   const [sheet, setSheet] = useState<'' | 'add' | 'near' | 'change'>('');
   const [itemSheet, setItemSheet] = useState<string>('');
-  const [highlight, setHighlight] = useState('');
   const [openId, setOpenId] = useState('');
   const [nearFrom, setNearFrom] = useState('');
   const openNear = (from = '') => {
@@ -35,18 +33,6 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
   useEffect(() => {
     pillsRef.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [i, dest.id]);
-
-  const mapKey = JSON.stringify([day.items.map((x) => [x.id, x.lat, x.lng, x.done]), dest.stay?.lat, dest.stay?.lng]);
-  const points = useMemo<MapPoint[]>(() => {
-    const pts: MapPoint[] = [];
-    if (dest.stay?.lat != null && dest.stay.lng != null)
-      pts.push({ key: 'stay', label: '', name: dest.stay.name, lat: dest.stay.lat, lng: dest.stay.lng, home: true });
-    day.items.forEach((it, n) => {
-      if (it.lat != null && it.lng != null) pts.push({ key: it.id, label: String(n + 1), name: it.name, lat: it.lat, lng: it.lng, done: it.done });
-    });
-    return pts;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapKey]);
 
   const pending = day.items.filter((x) => !x.done);
   const doneCount = day.items.length - pending.length;
@@ -109,24 +95,6 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
         </ExtLink>
       )}
 
-      {points.length > 1 && (
-        <details className="map-fold">
-          <summary>
-            <Icon name="pin" /> <span>Ver el recorrido dibujado</span>
-          </summary>
-          <MapView
-            points={points}
-            onPick={(k) => {
-              if (k === 'stay') return;
-              setHighlight(k);
-              setOpenId(k);
-              document.getElementById(`it-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              setTimeout(() => setHighlight(''), 1800);
-            }}
-          />
-        </details>
-      )}
-
       <ol className="timeline">
         {day.items.map((it, n) => (
           <ItemCard
@@ -135,7 +103,6 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
             it={it}
             dest={dest}
             trip={trip}
-            hl={highlight === it.id}
             open={openId === it.id}
             onOpen={() => setOpenId(openId === it.id ? '' : it.id)}
             onToggle={() => toggle(it.id)}
@@ -209,11 +176,11 @@ export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destinati
 
 const dur = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 2) / 2} h` : `${m} min`);
 
-function ItemCard({ it, n, dest, trip, hl, open, onOpen, onToggle, onMore, onNear }: { it: Item; n: number; dest: Destination; trip: Trip; hl: boolean; open: boolean; onOpen: () => void; onToggle: () => void; onMore: () => void; onNear: () => void }) {
+function ItemCard({ it, n, dest, trip, open, onOpen, onToggle, onMore, onNear }: { it: Item; n: number; dest: Destination; trip: Trip; open: boolean; onOpen: () => void; onToggle: () => void; onMore: () => void; onNear: () => void }) {
   const meta = [KIND_LABEL[it.kind], it.mins ? dur(it.mins) : '', it.price].filter(Boolean).join(' · ');
   const body = `itb-${it.id}`;
   return (
-    <li id={`it-${it.id}`} className={`item${it.done ? ' done' : ''}${hl ? ' hl' : ''}${open ? ' open' : ''}`}>
+    <li id={`it-${it.id}`} className={`item${it.done ? ' done' : ''}${open ? ' open' : ''}`}>
       <button className="check" onClick={onToggle} aria-pressed={it.done} aria-label={it.done ? `Desmarcar ${it.name}` : `Marcar ${it.name} como hecho`}>
         {it.done ? <Icon name="check" size={20} stroke={3} /> : <span>{n}</span>}
       </button>

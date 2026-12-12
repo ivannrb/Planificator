@@ -286,12 +286,6 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .day-head h2 { font-size: clamp(32px, 7vw, 42px); margin-bottom: 4px; }
 
 
-.map { width: 100%; height: 300px; border-radius: 18px; overflow: hidden; background: var(--mist); margin-bottom: 14px; z-index: 0; position: relative; }
-.map.sketch { display: block; color: var(--ink); }
-.sk-pt { cursor: pointer; }
-.sk-pt circle.done { fill: var(--done); }
-.sk-pt circle.home { fill: var(--sun); }
-.sk-pt circle.home + text { fill: var(--sun-ink); }
 
 .route-btn { margin-bottom: 22px; }
 
@@ -481,12 +475,6 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .next-up .link-btn { color: var(--sun-ink); }
 
 /* Croquis plegado */
-.map-fold { margin: 0 0 22px; border: 1.5px solid var(--line); border-radius: 16px; }
-.map-fold summary { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 16px; cursor: pointer; font-weight: 600; list-style: none; }
-.map-fold summary::-webkit-details-marker { display: none; }
-.map-fold summary::after { content: ''; margin-left: auto; width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg; translate: 0 -3px; transition: rotate 0.2s; }
-.map-fold[open] summary::after { rotate: 225deg; translate: 0 3px; }
-.sk-home { fill: none; stroke: var(--sun-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Actividades: hora, tipo y datos en una línea; «Hecho» con texto */
 .btn.mark.is-done { color: var(--muted); }
@@ -542,27 +530,9 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .it-actions .btn.sm { min-height: 44px; font-size: 15px; padding-inline: 12px; }
 .item.done .it-name { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
 .item.done .it-top, .item.done .it-body { opacity: 0.7; }
-.item.hl .it-head { background: var(--sun-soft); box-shadow: 0 0 0 6px var(--sun-soft); }
 @media (prefers-reduced-motion: reduce) { .it-chev { transition: none; } }
 
 /* Croquis: puntos numerados, leyenda debajo, norte y escala */
-.sk-route { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
-.sk-pt circle { fill: var(--ink); stroke: var(--mist); stroke-width: 3; }
-.sk-pt text { fill: var(--paper); font: 700 15px var(--cond); }
-.sk-north path { fill: var(--muted); }
-.sk-north text, .sk-scale text { fill: var(--muted); font: 600 12px var(--body); }
-.sk-scale path { fill: none; stroke: var(--muted); stroke-width: 2; }
-.sk-photo { cursor: pointer; }
-.sk-photo-frame { fill: var(--paper); filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
-.sk-count { fill: var(--sun); stroke: var(--paper); stroke-width: 2; }
-.sk-photo text { fill: var(--sun-ink); font: 700 13px var(--body); }
-.map-fold .map { margin: 0; border-radius: 0; }
-.sk-legend { list-style: none; margin: 0; padding: 6px 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0 8px; }
-.sk-legend button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 6px; border: 0; background: none; color: var(--ink); font: 500 15px/1.25 var(--body); text-align: left; border-radius: 8px; }
-.sk-legend button:hover { background: var(--mist); }
-.sk-legend b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 14px var(--cond); }
-.sk-legend .done b { background: var(--done); color: var(--done-ink); }
-.sk-legend .done span { color: var(--muted); }
 
 /* Cuestionario: la idea del viaje, opcional */
 .idea-field { margin-top: 18px; }
@@ -574,12 +544,18 @@ input[type='date']:focus, input[type='time']:focus { border-color: var(--ink); o
 .album-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .album-head h2 { font: 700 clamp(28px, 7vw, 34px)/1 var(--cond); text-transform: uppercase; margin: 0 0 4px; }
 .album-head p { margin: 0; }
+.album-stop + .album-stop { margin-top: 14px; }
+.album-stop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.album-stop-head p { margin: 0; font-weight: 600; font-size: 17px; line-height: 1.25; }
+.album-stop-head p span { color: var(--muted); font-weight: 500; }
+.album-stop-head .btn { flex: none; min-height: 42px; }
 .album .banner { background: var(--mist); }
 .album-busy { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 0; }
 .album-empty { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 28px 20px; border: 2px dashed var(--mist2); border-radius: 18px; color: var(--muted); }
 .album-empty p { margin: 0; max-width: 34ch; color: var(--ink); }
-.album-day h3 { font: 600 17px/1.3 var(--body); margin: 6px 0 8px; }
-.album-day h3 span { color: var(--muted); font-weight: 500; }
+.album-day { border-top: 1.5px solid var(--line); padding-top: 14px; }
+.album-day h3 { font: 700 20px/1.2 var(--cond); text-transform: uppercase; margin: 0 0 12px; }
+.album-day h3 span { display: block; margin-top: 2px; color: var(--muted); font: 500 16px/1.3 var(--body); text-transform: none; }
 .album-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border-radius: 12px; overflow: hidden; }
 @media (min-width: 640px) { .album-grid { grid-template-columns: repeat(4, 1fr); } }
 .album-grid button { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: var(--mist); cursor: pointer; }

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
-import { MapView, type MapPhoto, type MapPoint } from '../components/MapView';
-import { Spinner, toast } from '../components/ui';
+import { ExtLink, Spinner, toast } from '../components/ui';
 import { dayOfPhoto, fileTime, getAssets, photoSpot, photoUrl, placePhoto, readExif, shrink, type Assets } from '../lib/photos';
+import { mapsPlace } from '../lib/links';
 import { mutate } from '../lib/store';
 import { longDate } from '../lib/util';
 import type { Destination, Photo, Trip } from '../types';
@@ -53,45 +53,21 @@ export function PhotosTab({ trip, dest }: { trip: Trip; dest: Destination }) {
     else toast(ok === 1 ? 'Foto añadida' : `${ok} fotos añadidas`);
   };
 
-  // Croquis: las paradas como referencia y las fotos agrupadas por sitio (unos 150 m)
-  const { points, groups } = useMemo(() => {
-    const points: MapPoint[] = [];
-    if (dest.stay?.lat != null && dest.stay.lng != null)
-      points.push({ key: 'stay', label: '', name: dest.stay.name, lat: dest.stay.lat, lng: dest.stay.lng, home: true });
-    const groups = new Map<string, { spot: { lat: number; lng: number }; idx: number[] }>();
-    photos.forEach((p, i) => {
-      const spot = photoSpot(p, dest);
-      if (!spot) return;
-      const key = `${Math.round(spot.lat / 0.0014)}:${Math.round(spot.lng / 0.002)}`;
-      const g = groups.get(key) ?? { spot, idx: [] };
-      g.idx.push(i);
-      groups.set(key, g);
-    });
-    // Solo las paradas con foto, para que el dibujo se centre en lo vivido
-    const withPhoto = new Set(photos.map((p) => p.itemId));
-    dest.days.forEach((d) =>
-      d.items.forEach((it) => {
-        if (it.lat != null && it.lng != null && withPhoto.has(it.id)) points.push({ key: it.id, label: '', name: it.name, lat: it.lat, lng: it.lng, done: it.done });
-      }),
-    );
-    return { points, groups };
-  }, [photos, dest]);
-  const mapPhotos: MapPhoto[] = [...groups.entries()].map(([key, g]) => ({
-    key,
-    url: photoUrl(photos[g.idx[g.idx.length - 1]].id),
-    lat: g.spot.lat,
-    lng: g.spot.lng,
-    count: g.idx.length,
-  }));
-
   // Cuadrícula por días
+  // Cuadrícula por días y, dentro de cada día, por parada (en el orden en que se hicieron)
   const byDay = useMemo(() => {
-    const m = new Map<string, number[]>();
+    const all = dest.days.flatMap((d) => d.items);
+    const m = new Map<string, Map<string, number[]>>();
     photos.forEach((p, i) => {
-      const k = dayOfPhoto(dest, p);
-      m.set(k, [...(m.get(k) || []), i]);
+      const day = m.get(dayOfPhoto(dest, p)) ?? new Map<string, number[]>();
+      const stop = p.itemId && all.some((x) => x.id === p.itemId) ? p.itemId : '';
+      day.set(stop, [...(day.get(stop) || []), i]);
+      m.set(dayOfPhoto(dest, p), day);
     });
-    return [...m.entries()];
+    return [...m.entries()].map(([date, stops]) => ({
+      date,
+      stops: [...stops.entries()].map(([id, idx]) => ({ item: all.find((x) => x.id === id) ?? null, idx })),
+    }));
   }, [photos, dest]);
 
   if (assets === undefined) return <div className="panel center"><Spinner label="Abriendo el álbum…" /></div>;
@@ -101,7 +77,7 @@ export function PhotosTab({ trip, dest }: { trip: Trip; dest: Destination }) {
       <div className="album-head">
         <div>
           <h2>Álbum</h2>
-          <p className="muted">{photos.length ? `${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'} de ${dest.name}` : `Las fotos de ${dest.name}, en su sitio del mapa`}</p>
+          <p className="muted">{photos.length ? `${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'} de ${dest.name}` : `Las fotos de ${dest.name}, ordenadas por paradas`}</p>
         </div>
         {assets && (
           <button className="btn primary" disabled={!!busy} onClick={() => input.current?.click()}>
@@ -133,23 +109,11 @@ export function PhotosTab({ trip, dest }: { trip: Trip; dest: Destination }) {
         </p>
       )}
 
-      {mapPhotos.length > 0 && (
-        <MapView
-          points={points}
-          photos={mapPhotos}
-          legend={false}
-          onPhoto={(k) => {
-            const g = groups.get(k);
-            if (g) setView(g.idx[0]);
-          }}
-        />
-      )}
-
       {photos.length === 0 && assets && (
         <div className="album-empty">
           <Icon name="photos" size={40} />
           <p>
-            Elige fotos de tu galería. Las coloco en el mapa por donde se hicieron o, si no lo dicen, por la parada del plan a esa hora.
+            Elige fotos de tu galería. Las ordeno por días y por paradas: por dónde se hicieron o, si la foto no lo dice, por la parada del plan a esa hora.
           </p>
           <button className="btn primary" onClick={() => input.current?.click()}>
             <Icon name="camera" /> <span>Elegir fotos</span>
@@ -157,23 +121,40 @@ export function PhotosTab({ trip, dest }: { trip: Trip; dest: Destination }) {
         </div>
       )}
 
-      {byDay.map(([date, idx]) => {
-        const di = photos[idx[0]].dayIdx;
+      {byDay.map(({ date, stops }) => {
+        const di = photos[stops[0].idx[0]].dayIdx;
         return (
           <section key={date} className="album-day">
             <h3>
               {longDate(date)}
-              {di != null && dest.days[di] && <span> · {dest.days[di].title}</span>}
+              {di != null && dest.days[di] && <span>{dest.days[di].title}</span>}
             </h3>
-            <ul className="album-grid">
-              {idx.map((i) => (
-                <li key={photos[i].id}>
-                  <button onClick={() => setView(i)} aria-label={`Ver foto de las ${photos[i].taken.slice(11)}`}>
-                    <img src={photoUrl(photos[i].id)} alt="" loading="lazy" decoding="async" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {stops.map(({ item, idx }) => {
+              const spot = photoSpot(photos[idx[0]], dest);
+              return (
+                <div key={item?.id ?? 'otras'} className="album-stop">
+                  <div className="album-stop-head">
+                    <p>
+                      {item ? item.name : 'Otras fotos'} <span>· {idx.length === 1 ? '1 foto' : `${idx.length} fotos`}</span>
+                    </p>
+                    {spot && (
+                      <ExtLink href={item ? mapsPlace(item, dest) : `https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`} className="btn sm ghost" icon="pin">
+                        Mapa
+                      </ExtLink>
+                    )}
+                  </div>
+                  <ul className="album-grid">
+                    {idx.map((i) => (
+                      <li key={photos[i].id}>
+                        <button onClick={() => setView(i)} aria-label={`Ver foto de las ${photos[i].taken.slice(11)}`}>
+                          <img src={photoUrl(photos[i].id)} alt="" loading="lazy" decoding="async" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </section>
         );
       })}
