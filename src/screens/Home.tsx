@@ -23,6 +23,8 @@ export function Home() {
     <div className="page home">
       <header className="topbar">
         <Logo />
+        {/* Botón de compartir de Claude (solo aparece dentro de Claude) */}
+        <claude-share></claude-share>
       </header>
 
       {error && <p className="banner warn">{error}</p>}
@@ -82,9 +84,12 @@ export function Home() {
           <button
             className="btn sm ghost"
             onClick={async () => {
-              const r = await saveBackup(trips);
-              if (r === 'downloaded') toast('Copia descargada');
-              else if (r === 'shared') toast('Copia guardada');
+              try {
+                const r = await saveBackup(trips);
+                if (r !== 'cancelled') toast('Copia guardada');
+              } catch (err) {
+                toast((err as Error).message);
+              }
             }}
           >
             <Icon name="download" /> <span>Guardar copia</span>
