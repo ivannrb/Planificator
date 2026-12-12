@@ -6,10 +6,8 @@ import { useAI } from '../lib/ai';
 import { mapsDayRoute, mapsDirections, mapsPlace } from '../lib/links';
 import { nearbyIdeas, regenerateDay, sortDay, toItem } from '../lib/planner';
 import { KINDS } from '../lib/prompts';
-import { canFetchWeb } from '../lib/runtime';
 import { mutate } from '../lib/store';
 import { dayDate, longDate, todayIndex, weekDay, shortDate } from '../lib/util';
-import { geocode, walkText, wikiNearby, type WikiPlace } from '../lib/wiki';
 import type { Destination, Item, ItemKind, Trip } from '../types';
 
 const dayMem = new Map<string, number>();
@@ -110,7 +108,7 @@ export function PlanTab({ trip, dest }: { trip: Trip; dest: Destination }) {
 
       {day.items.length > 0 && (
         <ExtLink href={mapsDayRoute(routeItems, dest, trip)} className="btn primary xl route-btn" icon="route">
-          {pending.length && doneCount ? 'Ruta con lo que queda en Google Maps' : 'Ver la ruta del día en Google Maps'}
+          {pending.length && doneCount ? 'Ruta de lo que queda' : 'Ruta del día en Google Maps'}
         </ExtLink>
       )}
 
@@ -221,9 +219,9 @@ function ItemCard({ it, n, dest, trip, hl, onToggle, onMore }: { it: Item; n: nu
             Cómo llegar
           </ExtLink>
           <ExtLink href={mapsPlace(it, dest)} className="btn sm ghost" icon="pin">
-            Ver en el mapa
+            En el mapa
           </ExtLink>
-          <button className="btn sm ghost" onClick={onMore} aria-label={`Más opciones de ${it.name}`}>
+          <button className="icon-btn it-more" onClick={onMore} aria-label={`Más opciones de ${it.name}`}>
             <Icon name="more" />
           </button>
         </div>
@@ -263,7 +261,7 @@ function DayNote({ value, onSave }: { value: string; onSave: (v: string) => void
 
 const ADD_KINDS: ItemKind[] = ['monumento', 'museo', 'comida', 'paseo', 'mirador', 'compras', 'espectaculo', 'otro'];
 
-function AddItem({ dest, onClose, onAdd }: { dest: Destination; onClose: () => void; onAdd: (it: Item) => void }) {
+function AddItem({ onClose, onAdd }: { dest: Destination; onClose: () => void; onAdd: (it: Item) => void }) {
   const [name, setName] = useState('');
   const [time, setTime] = useState('');
   const [kind, setKind] = useState<ItemKind>('otro');
@@ -271,11 +269,6 @@ function AddItem({ dest, onClose, onAdd }: { dest: Destination; onClose: () => v
   const save = async () => {
     setBusy(true);
     const it = toItem({ nombre: name.trim(), hora: time, tipo: kind });
-    const g = await geocode(`${name}, ${dest.name}`);
-    if (g) {
-      it.lat = g.lat;
-      it.lng = g.lng;
-    }
     onAdd(it);
     onClose();
   };
@@ -320,7 +313,6 @@ function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Dest
   }, [day, dest]);
   const [anchor, setAnchor] = useState(anchors[0]);
   const [ideas, setIdeas] = useState<Item[] | null>(null);
-  const [wiki, setWiki] = useState<WikiPlace[] | null>(null);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
   const [added, setAdded] = useState<Set<string>>(new Set());
@@ -329,11 +321,8 @@ function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Dest
     setAnchor(a);
     setErr('');
     setIdeas(null);
-    setWiki(null);
     setLoading(true);
     const tasks: Promise<unknown>[] = [];
-    if (canFetchWeb() && a.lat != null && a.lng != null)
-      tasks.push(wikiNearby(a.lat, a.lng).then(setWiki).catch(() => setWiki([])));
     if (ai)
       tasks.push(
         nearbyIdeas(ai, trip, dest, a.name, a.lat, a.lng)
@@ -342,19 +331,6 @@ function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Dest
       );
     await Promise.all(tasks);
     setLoading(false);
-  };
-
-  const myLocation = () => {
-    if (!navigator.geolocation) return;
-    setLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => search({ key: 'me', name: 'Mi ubicación actual', lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => {
-        setLoading(false);
-        setErr('No se pudo saber tu ubicación. Revisa los permisos del navegador.');
-      },
-      { enableHighAccuracy: true, timeout: 12000 },
-    );
   };
 
   const addIdea = (it: Item) => {
@@ -367,17 +343,12 @@ function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Dest
       <p className="lead">Elige desde dónde buscar:</p>
       <div className="chips">
         {anchors.map((a) => (
-          <button key={a.key} className={`chip-btn${anchor.key === a.key && (ideas || wiki) ? ' on' : ''}`} onClick={() => search(a)} disabled={loading}>
+          <button key={a.key} className={`chip-btn${anchor.key === a.key && ideas ? ' on' : ''}`} onClick={() => search(a)} disabled={loading}>
             <Icon name={a.key === 'stay' ? 'bed' : 'pin'} size={18} /> {a.name}
           </button>
         ))}
-        {canFetchWeb() && 'geolocation' in navigator && (
-          <button className="chip-btn" onClick={myLocation} disabled={loading}>
-            <Icon name="locate" size={18} /> Donde estoy ahora
-          </button>
-        )}
       </div>
-      {!ai && !canFetchWeb() && <p className="muted">El asistente no está disponible ahora mismo.</p>}
+      {!ai && <p className="muted">El asistente no está disponible ahora mismo.</p>}
       {loading && <Spinner label="Buscando sitios interesantes…" />}
       {err && <p className="banner warn">{err}</p>}
 
@@ -411,38 +382,7 @@ function Nearby({ trip, dest, dayIdx, onClose, onAdd }: { trip: Trip; dest: Dest
         </>
       )}
 
-      {wiki && wiki.length > 0 && (
-        <>
-          <h3>Lugares de la Wikipedia a tu alrededor</h3>
-          <ul className="near-list">
-            {wiki.map((w) => (
-              <li key={w.title} className="near wiki">
-                {w.thumb && <img src={w.thumb} alt="" loading="lazy" />}
-                <div>
-                  <p className="it-meta">
-                    <span>{walkText(w.dist)}</span>
-                  </p>
-                  <h4>{w.title}</h4>
-                  <p>{w.extract}</p>
-                  <div className="it-actions">
-                    <button
-                      className="btn sm primary"
-                      disabled={added.has(w.title)}
-                      onClick={() => addIdea(toItem({ nombre: w.title, descripcion: w.extract, tipo: 'monumento', lat: w.lat, lng: w.lng }))}
-                    >
-                      <Icon name={added.has(w.title) ? 'check' : 'plus'} /> <span>{added.has(w.title) ? 'Añadido' : 'Añadir al día'}</span>
-                    </button>
-                    <ExtLink href={w.url} className="btn sm ghost" icon="book">
-                      Leer más
-                    </ExtLink>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {!loading && !ideas && !wiki && !err && <p className="muted">Pulsa uno de los lugares de arriba para empezar.</p>}
+      {!loading && !ideas && !err && <p className="muted">Pulsa uno de los lugares de arriba para empezar.</p>}
     </Sheet>
   );
 }

@@ -7,7 +7,7 @@ import { go, tripHash } from '../lib/nav';
 import { draftDays, tripFromDraft } from '../lib/planner';
 import { ls } from '../lib/runtime';
 import { addTrip } from '../lib/store';
-import { addDays, longDate, people, todayStr } from '../lib/util';
+import { addDays, longDate, todayStr } from '../lib/util';
 import type { Budget, Pace, Transport, TripDraft } from '../types';
 
 const DRAFT_KEY = 'planificator.draft';
@@ -45,15 +45,6 @@ export const INTERESTS = [
 
 const POPULAR = ['Roma', 'París', 'Lisboa', 'Londres', 'Oporto', 'Ámsterdam', 'Nueva York', 'Tenerife', 'Praga', 'Granada'];
 
-const NOTES_IDEAS = [
-  'Alguien camina con dificultad',
-  'Vamos con un bebé',
-  'Somos vegetarianos',
-  'Celebramos un aniversario',
-  'Es la primera vez que vamos',
-  'Nos gusta madrugar',
-];
-
 export const PACES: { v: Pace; t: string; d: string }[] = [
   { v: 'tranquilo', t: 'Tranquilo', d: 'Pocas cosas al día, sin prisas y con descansos.' },
   { v: 'normal', t: 'Normal', d: 'Lo importante, sin agobios.' },
@@ -87,10 +78,10 @@ export function Wizard() {
   const nDays = draftDays(d);
   const datesOk = !d.start || (d.end && d.end >= d.start);
 
-  const steps: { title: string; help?: string; ok: boolean; body: ReactNode; auto?: boolean }[] = [
+  const steps: { title: string; help?: string; ok: boolean; body: ReactNode }[] = [
     {
       title: '¿A dónde vais?',
-      help: 'Una ciudad, una isla o una zona. Si vais a varias, empieza por la primera: luego podrás añadir las demás.',
+      help: 'Si vais a varios sitios, empieza por el primero. Los demás se añaden luego.',
       ok: d.destination.trim().length > 1,
       body: (
         <>
@@ -176,103 +167,10 @@ export function Wizard() {
         </div>
       ),
     },
-    {
-      title: '¿A qué ritmo os gusta viajar?',
-      ok: true,
-      auto: true,
-      body: <Options list={PACES} value={d.pace} onPick={(v) => up({ pace: v })} />,
-    },
-    {
-      title: '¿Cómo os moveréis por allí?',
-      ok: true,
-      auto: true,
-      body: <Options list={TRANSPORTS} value={d.transport} onPick={(v) => up({ transport: v })} />,
-    },
-    {
-      title: '¿Qué os gusta?',
-      help: 'Elige todo lo que quieras.',
-      ok: true,
-      body: (
-        <div className="chips big">
-          {INTERESTS.map((i) => {
-            const on = d.interests.includes(i);
-            return (
-              <button
-                key={i}
-                className={`chip-btn${on ? ' on' : ''}`}
-                aria-pressed={on}
-                onClick={() => up({ interests: on ? d.interests.filter((x) => x !== i) : [...d.interests, i] })}
-              >
-                {on && <Icon name="check" size={18} />}
-                {i}
-              </button>
-            );
-          })}
-        </div>
-      ),
-    },
-    {
-      title: '¿Qué presupuesto tenéis?',
-      ok: true,
-      auto: true,
-      body: <Options list={BUDGETS} value={d.budget} onPick={(v) => up({ budget: v })} />,
-    },
-    {
-      title: '¿Tenéis ya dónde dormir?',
-      ok: !d.hasStay || d.stayName.trim().length > 1,
-      body: (
-        <>
-          <div className="options two">
-            <button className={`option${!d.hasStay ? ' on' : ''}`} onClick={() => up({ hasStay: false })}>
-              <b>Todavía no</b>
-              <span>Te sugeriré las mejores zonas y alojamientos.</span>
-            </button>
-            <button className={`option${d.hasStay ? ' on' : ''}`} onClick={() => up({ hasStay: true })}>
-              <b>Sí, ya lo tenemos</b>
-              <span>Así las rutas saldrán desde allí.</span>
-            </button>
-          </div>
-          {d.hasStay && (
-            <input
-              className="big-input"
-              value={d.stayName}
-              onChange={(e) => up({ stayName: e.target.value })}
-              placeholder="Nombre o dirección del alojamiento"
-              aria-label="Alojamiento"
-              autoFocus
-            />
-          )}
-        </>
-      ),
-    },
-    {
-      title: '¿Algo más que deba saber?',
-      help: 'Es opcional. Cualquier detalle ayuda a afinar el plan.',
-      ok: true,
-      body: (
-        <>
-          <textarea
-            className="big-input"
-            rows={3}
-            value={d.notes}
-            onChange={(e) => up({ notes: e.target.value })}
-            placeholder="Por ejemplo: mi madre camina despacio, queremos ver un partido…"
-            aria-label="Notas"
-          />
-          <div className="chips">
-            {NOTES_IDEAS.map((n) => (
-              <button key={n} className="chip-btn" onClick={() => up({ notes: d.notes ? `${d.notes.replace(/[.\s]+$/, '')}. ${n}` : n })}>
-                <Icon name="plus" size={16} /> {n}
-              </button>
-            ))}
-          </div>
-        </>
-      ),
-    },
   ];
 
-  const last = step === steps.length;
   const cur = steps[step];
+  const isLast = step === steps.length - 1;
 
   async function create() {
     setBusy(true);
@@ -290,72 +188,36 @@ export function Wizard() {
         <button className="icon-btn" onClick={() => (step > 0 ? setStep(step - 1) : go(''))} aria-label="Atrás">
           <Icon name="back" />
         </button>
-        <span className="wiz-count">{last ? 'Resumen' : `Pregunta ${step + 1} de ${steps.length}`}</span>
+        <ol className="wiz-dots" aria-label={`Pregunta ${step + 1} de ${steps.length}`}>
+          {steps.map((_, i) => (
+            <li key={i} className={i < step ? 'done' : i === step ? 'on' : ''} />
+          ))}
+        </ol>
         <button className="icon-btn" onClick={() => go('')} aria-label="Salir">
           <Icon name="close" />
         </button>
       </header>
-      <div className="wiz-bar" aria-hidden="true">
-        <span style={{ width: `${(Math.min(step, steps.length) / steps.length) * 100}%` }} />
-      </div>
 
-      {!last ? (
-        <section className="wiz-step" key={step}>
-          <h1>{cur.title}</h1>
-          {cur.help && <p className="lead">{cur.help}</p>}
-          <div
-            className="wiz-body"
-            onClick={(e) => {
-              // En preguntas de una sola opción, avanzamos solos al elegir
-              if (cur.auto && (e.target as HTMLElement).closest('.option')) setTimeout(() => setStep((s) => s + 1), 260);
-            }}
-          >
-            {cur.body}
-          </div>
-        </section>
-      ) : (
-        <section className="wiz-step">
-          <h1>¡Todo listo!</h1>
-          <p className="lead">Revisa que esté bien y prepararé tu plan. Tardaré un minuto aproximadamente.</p>
-          <dl className="summary">
-            <Row k="Destino" v={d.destination} go={() => setStep(0)} />
-            <Row k="Días" v={d.start ? `${nDays} días, del ${longDate(d.start)} al ${longDate(d.end)}` : `${nDays} días (sin fechas)`} go={() => setStep(1)} />
-            <Row k="Viajeros" v={people(d.adults, d.kids)} go={() => setStep(2)} />
-            <Row k="Ritmo" v={PACES.find((p) => p.v === d.pace)!.t} go={() => setStep(3)} />
-            <Row k="Transporte" v={TRANSPORTS.find((p) => p.v === d.transport)!.t} go={() => setStep(4)} />
-            <Row k="Intereses" v={d.interests.join(', ') || 'Un poco de todo'} go={() => setStep(5)} />
-            <Row k="Presupuesto" v={BUDGETS.find((p) => p.v === d.budget)!.t} go={() => setStep(6)} />
-            <Row k="Alojamiento" v={d.hasStay ? d.stayName : 'Buscar ideas'} go={() => setStep(7)} />
-            {d.notes && <Row k="Notas" v={d.notes} go={() => setStep(8)} />}
-          </dl>
-        </section>
-      )}
+      <section className="wiz-step" key={step}>
+        <h1>{cur.title}</h1>
+        {cur.help && <p className="lead muted">{cur.help}</p>}
+        <div className="wiz-body">{cur.body}</div>
+      </section>
 
       <footer className="wiz-foot">
-        {!last ? (
+        {!isLast ? (
           <button className="btn primary xl" disabled={!cur.ok} onClick={() => setStep(step + 1)}>
-            <span>{step === steps.length - 1 ? 'Ver resumen' : 'Siguiente'}</span>
+            <span>Siguiente</span>
             <Icon name="next" />
           </button>
         ) : (
-          <button className="btn accent xl" disabled={busy} onClick={create}>
+          <button className="btn accent xl" disabled={busy || !cur.ok} onClick={create}>
             <Icon name="sparkle" />
             <span>Crear mi plan</span>
           </button>
         )}
+        {isLast && <p className="wiz-after muted">Tardo un minuto. Luego podrás cambiar lo que quieras.</p>}
       </footer>
-    </div>
-  );
-}
-
-function Row({ k, v, go: onGo }: { k: string; v: string; go: () => void }) {
-  return (
-    <div className="sum-row">
-      <dt>{k}</dt>
-      <dd>{v}</dd>
-      <button className="link-btn" onClick={onGo} aria-label={`Cambiar ${k}`}>
-        Cambiar
-      </button>
     </div>
   );
 }

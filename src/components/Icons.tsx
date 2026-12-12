@@ -84,16 +84,17 @@ export const KIND_LABEL: Record<ItemKind, string> = {
   otro: 'Visita',
 };
 
+// Un solo color para todos los tipos: el icono ya dice qué es cada cosa.
 export const KIND_COLOR: Record<ItemKind, string> = {
-  monumento: '#1347c7',
-  museo: '#7b3fe4',
-  comida: '#e4572e',
-  paseo: '#0b8a8a',
-  mirador: '#0b8a8a',
-  compras: '#c2185b',
-  naturaleza: '#2f8a3b',
-  espectaculo: '#7b3fe4',
-  transporte: '#5b6478',
-  descanso: '#b7791f',
-  otro: '#1347c7',
-};
+  monumento: 'var(--muted)',
+  museo: 'var(--muted)',
+  comida: 'var(--muted)',
+  paseo: 'var(--muted)',
+  mirador: 'var(--muted)',
+  compras: 'var(--muted)',
+  naturaleza: 'var(--muted)',
+  espectaculo: 'var(--muted)',
+  transporte: 'var(--muted)',
+  descanso: 'var(--muted)',
+  otro: 'var(--muted)',
+}

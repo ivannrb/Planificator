@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import { Confirm, RichText, Spinner } from '../components/ui';
 import { useAI, type Source } from '../lib/ai';
-import { go } from '../lib/nav';
 import { chatTools } from '../lib/planner';
 import { chatContext, chatSystem } from '../lib/prompts';
 import { useDictation } from '../lib/speech';
@@ -111,10 +110,7 @@ export function ChatTab({ trip, dest }: { trip: Trip; dest: Destination }) {
     return (
       <div className="panel">
         <h2>Tu guía personal</h2>
-        <p>Aquí podrás preguntar cualquier duda del viaje y pedir cambios en el plan. Para usarlo, activa el asistente.</p>
-        <button className="btn primary" onClick={() => go('ajustes')}>
-          <Icon name="key" /> <span>Activar el asistente</span>
-        </button>
+        <p>Aquí podrás preguntar cualquier duda del viaje y pedir cambios en el plan. Funciona al abrir Planificator desde Claude.</p>
       </div>
     );
 

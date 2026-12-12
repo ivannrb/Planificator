@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icons';
-import { Postcard } from '../components/Postcard';
+import { Ticket, destStub } from '../components/Ticket';
 import { Confirm, Sheet, Spinner, Stepper, toast } from '../components/ui';
 import { getAI, useAI } from '../lib/ai';
 import { startGeneration, useJob } from '../lib/jobs';
@@ -8,7 +8,7 @@ import { go } from '../lib/nav';
 import { newDestination } from '../lib/planner';
 import type { Progress } from '../lib/planner';
 import { mutate, removeTrip } from '../lib/store';
-import { uid, addDays, destEnd, diffDays, longDate, people, shortDate, todayStr, tripStatus } from '../lib/util';
+import { uid, addDays, destEnd, diffDays, longDate, people, shortDate, todayStr } from '../lib/util';
 import type { Destination, Trip } from '../types';
 import { BUDGETS, INTERESTS, Options, PACES, TRANSPORTS } from './Wizard';
 import { PlanTab } from './PlanTab';
@@ -51,7 +51,6 @@ export function TripScreen({ trip }: { trip: Trip }) {
   const dest = trip.destinations.find((d) => d.id === destId) || trip.destinations[0];
   const job = useJob(dest.id);
   const { ai, loading } = useAI();
-  const st = tripStatus(trip);
   const end = destEnd(dest);
 
   return (
@@ -81,17 +80,12 @@ export function TripScreen({ trip }: { trip: Trip }) {
         </nav>
       )}
 
-      <Postcard name={dest.name} country={dest.country}>
-        <div className="hero-txt">
-          <span className={`chip tone-${st.tone}`}>{st.label}</span>
-          <h2>{dest.name}</h2>
-          <p>
-            {dest.start ? `${longDate(dest.start)} – ${longDate(end)}` : `${dest.days.length} días`}
-            {' · '}
-            {people(trip.adults, trip.kids)}
-          </p>
-        </div>
-      </Postcard>
+      <Ticket
+        name={dest.name}
+        place={dest.country}
+        stub={destStub(dest)}
+        line={`${dest.start ? `${shortDate(dest.start)} – ${shortDate(end)}` : `${dest.days.length} días`}, ${people(trip.adults, trip.kids)}`}
+      />
 
       {job ? (
         <Generating p={job} dest={dest} />
@@ -242,12 +236,7 @@ function NeedsAI({ trip, dest, ready, loading }: { trip: Trip; dest: Destination
           </button>
         </>
       ) : (
-        <>
-          <p>Activa el asistente y te prepararé el plan, la guía y las ideas de alojamiento automáticamente. También puedes ir añadiendo cosas tú mismo.</p>
-          <button className="btn primary" onClick={() => go('ajustes')}>
-            <Icon name="key" /> <span>Activar el asistente</span>
-          </button>
-        </>
+        <p>Abre Planificator desde Claude y te prepararé el plan, la guía y las ideas de alojamiento automáticamente. También puedes ir añadiendo cosas tú mismo.</p>
       )}
     </section>
   );

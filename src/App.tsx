@@ -3,7 +3,6 @@ import { initStore, refreshFromCloud, useStore } from './lib/store';
 import { Home } from './screens/Home';
 import { Wizard } from './screens/Wizard';
 import { TripScreen } from './screens/Trip';
-import { Settings } from './screens/Settings';
 import { Toaster, Spinner } from './components/ui';
 import { Logo } from './components/Logo';
 
@@ -42,8 +41,6 @@ export function App() {
     );
   } else if (hash === 'nuevo') {
     screen = <Wizard />;
-  } else if (hash === 'ajustes') {
-    screen = <Settings />;
   } else if (hash.startsWith('v-')) {
     const id = hash.slice(2);
     const trip = st.trips.find((t) => t.id === id);

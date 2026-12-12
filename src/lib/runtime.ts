@@ -25,7 +25,6 @@ export async function useCap<T = any>(name: string, timeoutMs = 20000): Promise<
 }
 
 /** ¿Puede la página hacer peticiones a otras webs? (no dentro de Claude) */
-export const canFetchWeb = () => !inClaude();
 
 export const ls = {
   get(key: string): string | null {

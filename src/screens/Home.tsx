@@ -1,6 +1,6 @@
 import { Logo } from '../components/Logo';
 import { Icon } from '../components/Icons';
-import { Postcard } from '../components/Postcard';
+import { Ticket, stubFor } from '../components/Ticket';
 import { go, tripHash } from '../lib/nav';
 import { useStore } from '../lib/store';
 import { ExtLink } from '../components/ui';
@@ -16,9 +16,6 @@ export function Home() {
     <div className="page home">
       <header className="topbar">
         <Logo />
-        <button className="icon-btn" onClick={() => go('ajustes')} aria-label="Ajustes">
-          <Icon name="settings" />
-        </button>
       </header>
 
       {error && <p className="banner warn">{error}</p>}
@@ -26,13 +23,12 @@ export function Home() {
 
       {trips.length === 0 ? (
         <section className="welcome">
-          <Postcard name="Tu próximo viaje">
-            <h1>Tu viaje, organizado sin complicaciones</h1>
-          </Postcard>
+          <h1>Tu viaje, organizado sin complicaciones</h1>
+          <Ticket name="¿A dónde?" place="Tu próximo viaje" line="Contesta 3 preguntas y te preparo el plan" stub={{ top: 'Solo', big: '1', bottom: 'minuto' }} />
           <ol className="steps3">
             <li>
               <b>Contesta unas preguntas</b>
-              <span>A dónde, cuándo, cuántos sois y qué os gusta.</span>
+              <span>A dónde vais, qué días y cuántos sois.</span>
             </li>
             <li>
               <b>Recibe tu plan día a día</b>
@@ -72,7 +68,7 @@ export function Home() {
         <Icon name={backend === 'cloud' ? 'cloud' : 'pin'} size={18} />
         {backend === 'cloud'
           ? 'Tus viajes se guardan en tu cuenta de Claude: los verás en el móvil y en el ordenador.'
-          : 'Tus viajes se guardan en este dispositivo. Puedes hacer una copia desde Ajustes.'}
+          : 'Tus viajes se guardan en este dispositivo.'}
       </p>
     </div>
   );
@@ -89,28 +85,28 @@ function TripCard({ trip }: { trip: Trip }) {
   const pr = progress(trip);
   const first = trip.destinations[0];
   const pct = pr.total ? Math.round((pr.done / pr.total) * 100) : 0;
+  const days = trip.destinations.reduce((n, d) => n + d.days.length, 0);
   return (
     <button className="trip-card" onClick={() => go(tripHash(trip.id))}>
-      <Postcard name={first?.name || trip.name} country={first?.country} small>
-        <span className={`chip tone-${st.tone}`}>{st.label}</span>
-      </Postcard>
-      <div className="tc-body">
-        <h2>{trip.name}</h2>
-        <p className="muted">
-          {start ? `${shortDate(start)} – ${shortDate(end)}` : `${first?.days.length || 0} días`} · {people(trip.adults, trip.kids)}
-        </p>
-        {trip.destinations.length > 1 && <p className="muted small">{trip.destinations.map((d) => d.name).join(' → ')}</p>}
+      <Ticket
+        small
+        muted={st.tone === 'past'}
+        name={trip.name}
+        place={trip.destinations.length > 1 ? trip.destinations.map((d) => d.name).join(' → ') : first?.country}
+        line={`${start ? `${shortDate(start)} – ${shortDate(end)}` : `${days} días`}, ${people(trip.adults, trip.kids)}`}
+        stub={stubFor(start, end, days)}
+      >
         {pr.total > 0 && (
-          <div className="meter" aria-label={`${pr.done} de ${pr.total} actividades hechas`}>
-            <span style={{ width: `${pct}%` }} />
+          <div className="tk-progress">
+            <div className="meter" aria-hidden="true">
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <span>
+              {pr.done} de {pr.total} hechas
+            </span>
           </div>
         )}
-        {pr.total > 0 && (
-          <p className="small muted">
-            {pr.done} de {pr.total} cosas hechas
-          </p>
-        )}
-      </div>
+      </Ticket>
     </button>
   );
 }
@@ -125,12 +121,12 @@ function Today({ trip }: { trip: Trip }) {
     const done = day.items.length - day.items.filter((x) => !x.done).length;
     return (
       <section className="today" aria-label="Hoy">
-        <p className="eyebrow">Hoy en {dest.name} · día {i + 1}</p>
+        <p className="today-where">Hoy en {dest.name}, día {i + 1}</p>
         <h2>{day.title}</h2>
         {day.items.length > 0 && <p>{done} de {day.items.length} hechas</p>}
         {next ? (
           <div className="t-next">
-            <small>Lo siguiente{next.time ? ` · ${next.time}` : ''}</small>
+            <small>{next.time ? `Lo siguiente, a las ${next.time}` : 'Lo siguiente'}</small>
             <b>{next.name}</b>
             <div className="it-actions">
               <ExtLink href={mapsDirections(next, dest, trip)} className="btn sm primary" icon="nav">

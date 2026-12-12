@@ -6,7 +6,6 @@ import { airbnbUrl, bookingUrl, googleHotelsUrl, mapsDirections, mapsPlace } fro
 import { regenerateStays } from '../lib/planner';
 import { mutate } from '../lib/store';
 import { destEnd, longDate, people } from '../lib/util';
-import { geocode } from '../lib/wiki';
 import type { Destination, Stay, Trip } from '../types';
 
 export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
@@ -143,10 +142,6 @@ export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
                       onClick={() => {
                         setStay({ name: p.name, address: p.zone, lat: null, lng: null });
                         toast(`Guardado: os alojáis en ${p.name}`);
-                        geocode(`${p.name}, ${dest.name}`).then((g) => g && mutate(trip.id, (t) => {
-                          const d = t.destinations.find((x) => x.id === dest.id);
-                          if (d?.stay?.name === p.name) Object.assign(d.stay, g);
-                        }));
                       }}
                     >
                       <Icon name="check" /> <span>Lo hemos reservado</span>
@@ -189,8 +184,7 @@ function StayForm({ dest, onClose, onSave }: { dest: Destination; onClose: () =>
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    const g = await geocode(`${address || name}, ${dest.name}`);
-    onSave({ name: name.trim(), address: address.trim(), lat: g?.lat ?? null, lng: g?.lng ?? null });
+    onSave({ name: name.trim(), address: address.trim(), lat: null, lng: null });
     toast('Alojamiento guardado');
     onClose();
   };

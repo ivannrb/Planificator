@@ -1,8 +1,6 @@
-// Mapa del día. En la web: mapa real (OpenStreetMap). Dentro de Claude: croquis dibujado
-// (allí no se pueden cargar mapas externos), siempre con el botón para abrir Google Maps.
+// Croquis del recorrido del día. El mapa de verdad se abre en Google Maps con un botón.
 
 import { useEffect, useRef, useMemo, useState } from 'react';
-import { canFetchWeb } from '../lib/runtime';
 
 export interface MapPoint {
   key: string;
@@ -16,68 +14,7 @@ export interface MapPoint {
 
 export function MapView({ points, onPick }: { points: MapPoint[]; onPick?: (key: string) => void }) {
   if (points.length === 0) return null;
-  return canFetchWeb() ? <LeafletMap points={points} onPick={onPick} /> : <Sketch points={points} onPick={onPick} />;
-}
-
-function LeafletMap({ points, onPick }: { points: MapPoint[]; onPick?: (key: string) => void }) {
-  const el = useRef<HTMLDivElement>(null);
-  const map = useRef<import('leaflet').Map | null>(null);
-  const layer = useRef<import('leaflet').LayerGroup | null>(null);
-  const pick = useRef(onPick);
-  pick.current = onPick;
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const L = (await import('leaflet')).default;
-      await import('leaflet/dist/leaflet.css');
-      if (cancelled || !el.current) return;
-      if (!map.current) {
-        map.current = L.map(el.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-          maxZoom: 19,
-          attribution: '© OpenStreetMap · © CARTO',
-        }).addTo(map.current);
-        layer.current = L.layerGroup().addTo(map.current);
-      }
-      const g = layer.current!;
-      g.clearLayers();
-      const route = points.filter((p) => !p.home);
-      if (route.length > 1)
-        L.polyline(
-          route.map((p) => [p.lat, p.lng] as [number, number]),
-          { color: '#1347c7', weight: 3, opacity: 0.7, dashArray: '6 8' },
-        ).addTo(g);
-      for (const p of points) {
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="pin${p.done ? ' done' : ''}${p.home ? ' home' : ''}">${p.home ? '⌂' : p.label}</div>`,
-          iconSize: [34, 34],
-          iconAnchor: [17, 17],
-        });
-        const m = L.marker([p.lat, p.lng], { icon, title: p.name }).addTo(g);
-        const tip = document.createElement('span');
-        tip.textContent = p.name;
-        m.bindTooltip(tip, { direction: 'top', offset: [0, -16] });
-        m.on('click', () => pick.current?.(p.key));
-      }
-      const b = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
-      map.current.fitBounds(b, { padding: [36, 36], maxZoom: 16 });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [points]);
-
-  useEffect(
-    () => () => {
-      map.current?.remove();
-      map.current = null;
-    },
-    [],
-  );
-
-  return <div ref={el} className="map" role="img" aria-label="Mapa del día" />;
+  return <Sketch points={points} onPick={onPick} />;
 }
 
 function Sketch({ points, onPick }: { points: MapPoint[]; onPick?: (key: string) => void }) {
@@ -125,7 +62,7 @@ function Sketch({ points, onPick }: { points: MapPoint[]; onPick?: (key: string)
         <polyline
           points={route.map((p) => `${p.x},${p.y}`).join(' ')}
           fill="none"
-          stroke="var(--brand)"
+          stroke="var(--ink)"
           strokeWidth="3"
           strokeDasharray="7 9"
           strokeLinecap="round"
@@ -138,7 +75,7 @@ function Sketch({ points, onPick }: { points: MapPoint[]; onPick?: (key: string)
           <text textAnchor="middle" dy="5">
             {p.home ? '⌂' : p.label}
           </text>
-          <text className="sk-name" textAnchor="middle" dy="32">
+          <text className="sk-name" textAnchor={p.x > W * 0.72 ? 'end' : p.x < W * 0.28 ? 'start' : 'middle'} dx={p.x > W * 0.72 ? 16 : p.x < W * 0.28 ? -16 : 0} dy="32">
             {p.name.length > maxLen ? p.name.slice(0, maxLen - 1) + '…' : p.name}
           </text>
         </g>
