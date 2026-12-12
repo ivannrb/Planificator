@@ -12,7 +12,7 @@ import type { Destination, Item, ItemKind, Trip } from '../types';
 
 const dayMem = new Map<string, number>();
 
-export function PlanTab({ trip, dest }: { trip: Trip; dest: Destination }) {
+export function PlanTab({ trip, dest, onAddDest }: { trip: Trip; dest: Destination; onAddDest: () => void }) {
   const ti = todayIndex(dest);
   const [idx, setIdxS] = useState(() => dayMem.get(dest.id) ?? (ti >= 0 ? ti : 0));
   const [sheet, setSheet] = useState<'' | 'add' | 'near' | 'change'>('');
@@ -82,34 +82,42 @@ export function PlanTab({ trip, dest }: { trip: Trip; dest: Destination }) {
       </div>
 
       <section className="day-head">
-        <p className="eyebrow">
-          {dayDate(dest, i) ? longDate(dayDate(dest, i)) : `Día ${i + 1}`}
-          {i === ti && <span className="chip tone-now">Hoy</span>}
-        </p>
         <h2>{day.title}</h2>
-        {day.items.length > 0 && (
-          <p className="muted">
-            {doneCount} de {day.items.length} hechas
-          </p>
-        )}
+        <p className="day-sub">
+          <span>{dayDate(dest, i) ? longDate(dayDate(dest, i)) : `Día ${i + 1}`}</span>
+          {day.items.length > 0 && (
+            <span>
+              {doneCount} de {day.items.length} hechas
+            </span>
+          )}
+        </p>
       </section>
 
-      {points.length > 0 && (
-        <MapView
-          points={points}
-          onPick={(k) => {
-            if (k === 'stay') return;
-            setHighlight(k);
-            document.getElementById(`it-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            setTimeout(() => setHighlight(''), 1800);
-          }}
-        />
+      {i === ti && pending.length > 0 && (
+        <NextUp it={pending[0]} dest={dest} trip={trip} onDone={() => toggle(pending[0].id)} onNear={() => setSheet('near')} />
       )}
 
       {day.items.length > 0 && (
-        <ExtLink href={mapsDayRoute(routeItems, dest, trip)} className="btn primary xl route-btn" icon="route">
-          {pending.length && doneCount ? 'Ruta de lo que queda' : 'Ruta del día en Google Maps'}
+        <ExtLink href={mapsDayRoute(routeItems, dest, trip)} className={`btn ${i === ti ? 'ghost' : 'primary'} xl route-btn`} icon="route">
+          {pending.length && doneCount ? 'Ruta de lo que queda en Google Maps' : 'Ruta del día en Google Maps'}
         </ExtLink>
+      )}
+
+      {points.length > 1 && (
+        <details className="map-fold">
+          <summary>
+            <Icon name="pin" /> <span>Ver el recorrido dibujado</span>
+          </summary>
+          <MapView
+            points={points}
+            onPick={(k) => {
+              if (k === 'stay') return;
+              setHighlight(k);
+              document.getElementById(`it-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              setTimeout(() => setHighlight(''), 1800);
+            }}
+          />
+        </details>
       )}
 
       <ol className="timeline">
@@ -127,7 +135,7 @@ export function PlanTab({ trip, dest }: { trip: Trip; dest: Destination }) {
         ))}
       </ol>
 
-      {day.items.length === 0 && <p className="empty">Este día está libre. Añade algo o pide ideas cerca.</p>}
+      {day.items.length === 0 && <p className="empty">Este día está libre. Añade algo o pide ideas de qué hay cerca.</p>}
 
       <div className="plan-actions">
         <button className="btn" onClick={() => setSheet('add')}>
@@ -142,6 +150,12 @@ export function PlanTab({ trip, dest }: { trip: Trip; dest: Destination }) {
       </div>
 
       <DayNote key={day.id} value={day.note} onSave={(v) => edit((d) => (d.days[i].note = v))} />
+
+      {trip.destinations.length === 1 && (
+        <button className="link-btn center" onClick={onAddDest}>
+          ¿Seguís viaje a otro sitio? Añadir otro destino
+        </button>
+      )}
 
       {sheet === 'add' && (
         <AddItem
@@ -182,25 +196,22 @@ export function PlanTab({ trip, dest }: { trip: Trip; dest: Destination }) {
   );
 }
 
+const dur = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 2) / 2} h` : `${m} min`);
+
 function ItemCard({ it, n, dest, trip, hl, onToggle, onMore }: { it: Item; n: number; dest: Destination; trip: Trip; hl: boolean; onToggle: () => void; onMore: () => void }) {
-  const color = KIND_COLOR[it.kind];
+  const meta = [it.mins ? dur(it.mins) : '', it.price].filter(Boolean).join(', ');
   return (
-    <li id={`it-${it.id}`} className={`item${it.done ? ' done' : ''}${hl ? ' hl' : ''}`} style={{ '--k': color } as React.CSSProperties}>
+    <li id={`it-${it.id}`} className={`item${it.done ? ' done' : ''}${hl ? ' hl' : ''}`}>
       <button className="check" onClick={onToggle} aria-pressed={it.done} aria-label={it.done ? `Desmarcar ${it.name}` : `Marcar ${it.name} como hecho`}>
         {it.done ? <Icon name="check" size={24} stroke={3} /> : <span>{n}</span>}
       </button>
       <div className="it-main">
-        <p className="it-meta">
-          {it.time && (
-            <span className="it-time">
-              <Icon name="clock" size={16} /> {it.time}
-            </span>
-          )}
+        <p className="it-top">
+          {it.time && <span className="it-time">{it.time}</span>}
           <span className="it-kind">
             <Icon name={it.kind} size={16} /> {KIND_LABEL[it.kind]}
           </span>
-          {it.mins ? <span>{it.mins >= 60 ? `${Math.round((it.mins / 60) * 2) / 2} h` : `${it.mins} min`}</span> : null}
-          {it.price && <span>{it.price}</span>}
+          {meta && <span className="it-dur">{meta}</span>}
         </p>
         <h3>{it.name}</h3>
         {it.desc && <p className="it-desc">{it.desc}</p>}
@@ -215,18 +226,42 @@ function ItemCard({ it, n, dest, trip, hl, onToggle, onMore }: { it: Item; n: nu
           </p>
         )}
         <div className="it-actions">
-          <ExtLink href={mapsDirections(it, dest, trip)} className="btn sm" icon="nav">
-            Cómo llegar
-          </ExtLink>
-          <ExtLink href={mapsPlace(it, dest)} className="btn sm ghost" icon="pin">
-            En el mapa
-          </ExtLink>
-          <button className="icon-btn it-more" onClick={onMore} aria-label={`Más opciones de ${it.name}`}>
-            <Icon name="more" />
+          {!it.done && (
+            <ExtLink href={mapsDirections(it, dest, trip)} className="btn sm primary" icon="nav">
+              Cómo llegar
+            </ExtLink>
+          )}
+          <button className={`btn sm ghost mark${it.done ? ' is-done' : ''}`} onClick={onToggle} aria-pressed={it.done}>
+            <Icon name={it.done ? 'refresh' : 'check'} size={18} /> <span>{it.done ? 'Desmarcar' : 'Hecho'}</span>
           </button>
         </div>
+        <button className="icon-btn it-more" onClick={onMore} aria-label={`Más opciones de ${it.name}`}>
+          <Icon name="more" />
+        </button>
       </div>
     </li>
+  );
+}
+
+/** Durante el viaje: lo siguiente que toca, arriba y a un toque. */
+function NextUp({ it, dest, trip, onDone, onNear }: { it: Item; dest: Destination; trip: Trip; onDone: () => void; onNear: () => void }) {
+  return (
+    <section className="next-up" aria-label="Lo siguiente">
+      <p className="nu-when">{it.time ? `Lo siguiente, a las ${it.time}` : 'Lo siguiente'}</p>
+      <h3>{it.name}</h3>
+      {it.tip && <p className="nu-tip">{it.tip}</p>}
+      <div className="nu-actions">
+        <ExtLink href={mapsDirections(it, dest, trip)} className="btn primary" icon="nav">
+          Cómo llegar
+        </ExtLink>
+        <button className="btn ghost" onClick={onDone} aria-label={`Marcar ${it.name} como hecho`}>
+          <Icon name="check" /> <span>Hecho</span>
+        </button>
+      </div>
+      <button className="link-btn" onClick={onNear}>
+        ¿Qué hay cerca de aquí?
+      </button>
+    </section>
   );
 }
 
@@ -400,9 +435,15 @@ function ChangeDay({ trip, dest, index, onClose }: { trip: Trip; dest: Destinati
     if (!ai) return;
     setBusy(true);
     setErr('');
+    const old = structuredClone(dest.days[index]);
     try {
       await regenerateDay(ai, trip.id, dest.id, index, wish);
-      toast(`Día ${index + 1} actualizado`);
+      toast(`Día ${index + 1} actualizado`, () =>
+        mutate(trip.id, (t) => {
+          const d = t.destinations.find((x) => x.id === dest.id);
+          if (d?.days[index]) d.days[index] = old;
+        }),
+      );
       onClose();
     } catch (e) {
       setErr((e as Error).message);
@@ -412,7 +453,7 @@ function ChangeDay({ trip, dest, index, onClose }: { trip: Trip; dest: Destinati
   return (
     <Sheet title={`Cambiar el día ${index + 1}`} onClose={onClose}>
       {!ai ? (
-        <p className="lead">Activa el asistente en Ajustes para rehacer días automáticamente.</p>
+        <p className="lead">Abre Planificator desde Claude para rehacer días automáticamente.</p>
       ) : (
         <>
           <p className="lead">¿Cómo lo quieres? Lo que ya hayáis marcado como hecho se mantiene.</p>
@@ -458,7 +499,17 @@ function ItemSheet({ trip, dest, dayIdx, itemId, onClose }: { trip: Trip; dest: 
     });
     onClose();
   };
+  // Para «Deshacer»: se vuelven a poner los dos días como estaban
+  const restore = (days: number[]) => {
+    const saved = days.map((n) => ({ n, items: structuredClone(dest.days[n].items) }));
+    return () =>
+      mutate(trip.id, (t) => {
+        const d = t.destinations.find((x) => x.id === dest.id);
+        if (d) for (const { n, items } of saved) if (d.days[n]) d.days[n].items = items;
+      });
+  };
   const move = (to: number) => {
+    const undo = restore([dayIdx, to]);
     edit((items, d) => {
       const x = items.find((y) => y.id === itemId);
       if (!x) return;
@@ -466,16 +517,20 @@ function ItemSheet({ trip, dest, dayIdx, itemId, onClose }: { trip: Trip; dest: 
       d.days[to].items.push(x);
       sortDay(d.days[to]);
     });
-    toast(`Movido al día ${to + 1}`);
+    toast(`Movido al día ${to + 1}`, undo);
     onClose();
   };
   const del = () => {
+    const undo = restore([dayIdx]);
     edit((items, d) => (d.days[dayIdx].items = items.filter((y) => y.id !== itemId)));
-    toast(`Quitado «${it.name}»`);
+    toast(`Quitado «${it.name}»`, undo);
     onClose();
   };
   return (
     <Sheet title={it.name} onClose={onClose}>
+      <ExtLink href={mapsPlace(it, dest)} className="btn ghost" icon="pin">
+        Ver en Google Maps (fotos, horarios)
+      </ExtLink>
       <label className="field">
         <span>Tu nota</span>
         <textarea className="big-input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reserva hecha a las 13:00, nº de entrada…" />

@@ -59,13 +59,13 @@ export function TripScreen({ trip }: { trip: Trip }) {
         <button className="icon-btn" onClick={() => go('')} aria-label="Volver a mis viajes">
           <Icon name="back" />
         </button>
-        <h1 className="tb-title">{trip.name}</h1>
+        <h1 className="tb-title">{trip.name.trim().toLowerCase() === dest.name.trim().toLowerCase() ? '' : trip.name}</h1>
         <button className="icon-btn" onClick={() => setSheet('menu')} aria-label="Opciones del viaje">
           <Icon name="more" />
         </button>
       </header>
 
-      {(trip.destinations.length > 1 || tab === 'plan') && (
+      {trip.destinations.length > 1 && (
         <nav className="dest-tabs scroll" aria-label="Destinos del viaje">
           {trip.destinations.map((d, i) => (
             <button key={d.id} className={`dest-tab${d.id === dest.id ? ' on' : ''}`} onClick={() => setDest(d.id)} aria-current={d.id === dest.id}>
@@ -80,12 +80,15 @@ export function TripScreen({ trip }: { trip: Trip }) {
         </nav>
       )}
 
-      <Ticket
-        name={dest.name}
-        place={dest.country}
-        stub={destStub(dest)}
-        line={`${dest.start ? `${shortDate(dest.start)} – ${shortDate(end)}` : `${dest.days.length} días`}, ${people(trip.adults, trip.kids)}`}
-      />
+      {tab !== 'chat' && (
+        <Ticket
+          mini
+          name={dest.name}
+          place={dest.country}
+          stub={destStub(dest)}
+          line={`${dest.start ? `${shortDate(dest.start)} – ${shortDate(end)}` : `${dest.days.length} días`}, ${people(trip.adults, trip.kids)}`}
+        />
+      )}
 
       {job ? (
         <Generating p={job} dest={dest} />
@@ -102,7 +105,7 @@ export function TripScreen({ trip }: { trip: Trip }) {
 
       {!job && (
         <main className="tab-body">
-          {tab === 'plan' && <PlanTab key={dest.id} trip={trip} dest={dest} />}
+          {tab === 'plan' && <PlanTab key={dest.id} trip={trip} dest={dest} onAddDest={() => setSheet('add')} />}
           {tab === 'guia' && <GuideTab key={dest.id} trip={trip} dest={dest} />}
           {tab === 'dormir' && <StayTab key={dest.id} trip={trip} dest={dest} />}
           {tab === 'chat' && <ChatTab key={dest.id} trip={trip} dest={dest} />}

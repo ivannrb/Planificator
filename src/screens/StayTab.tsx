@@ -5,7 +5,7 @@ import { useAI } from '../lib/ai';
 import { airbnbUrl, bookingUrl, googleHotelsUrl, mapsDirections, mapsPlace } from '../lib/links';
 import { regenerateStays } from '../lib/planner';
 import { mutate } from '../lib/store';
-import { destEnd, longDate, people } from '../lib/util';
+import { longDate, people } from '../lib/util';
 import type { Destination, Stay, Trip } from '../types';
 
 export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
@@ -41,17 +41,11 @@ export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
     <div className="stay">
       {dest.stay ? (
         <section className="my-stay">
-          <p className="eyebrow">
-            <Icon name="bed" /> Vuestro alojamiento
-          </p>
           <h2>{dest.stay.name}</h2>
-          {dest.stay.address && <p className="muted">{dest.stay.address}</p>}
+          <p className="muted">{dest.stay.address ? `Vuestro alojamiento, en ${dest.stay.address}` : 'Vuestro alojamiento'}</p>
           <div className="it-actions">
             <ExtLink href={mapsDirections(stayPoint(dest.stay), dest, trip)} className="btn sm primary" icon="nav">
               Cómo llegar
-            </ExtLink>
-            <ExtLink href={mapsPlace(stayPoint(dest.stay), dest)} className="btn sm ghost" icon="pin">
-              Ver en el mapa
             </ExtLink>
             <button className="btn sm ghost" onClick={() => setForm(true)}>
               <Icon name="edit" /> <span>Cambiar</span>
@@ -69,21 +63,21 @@ export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
       )}
 
       <section>
-        <h2>Buscar y comparar</h2>
+        <h2>Buscar alojamiento</h2>
         <p className="muted">
           {dest.start
-            ? `Con vuestras fechas (${longDate(dest.start)} – ${longDate(destEnd(dest))}, ${nights} ${nights === 1 ? 'noche' : 'noches'}) y ${people(trip.adults, trip.kids)} ya puestos.`
+            ? `Se abre con vuestras fechas ya puestas: ${nights} ${nights === 1 ? 'noche' : 'noches'} desde el ${longDate(dest.start).toLowerCase()}, ${people(trip.adults, trip.kids)}.`
             : `Para ${people(trip.adults, trip.kids)}. Elige las fechas en la web.`}
         </p>
         <div className="search-btns">
-          <ExtLink href={bookingUrl(dest, trip)} className="btn big-link booking" icon="search">
-            Buscar en Booking
+          <ExtLink href={bookingUrl(dest, trip)} className="btn" icon="search">
+            Booking
           </ExtLink>
-          <ExtLink href={airbnbUrl(dest, trip)} className="btn big-link airbnb" icon="search">
-            Buscar en Airbnb
+          <ExtLink href={airbnbUrl(dest, trip)} className="btn" icon="search">
+            Airbnb
           </ExtLink>
-          <ExtLink href={googleHotelsUrl(dest)} className="btn big-link gmaps" icon="pin">
-            Hoteles en Google Maps
+          <ExtLink href={googleHotelsUrl(dest)} className="btn" icon="pin">
+            Google Maps
           </ExtLink>
         </div>
       </section>
@@ -102,10 +96,7 @@ export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
                 </p>
                 <div className="it-actions">
                   <ExtLink href={bookingUrl(dest, trip, z.name)} className="btn sm" icon="search">
-                    Buscar aquí
-                  </ExtLink>
-                  <ExtLink href={mapsPlace({ name: z.name, lat: null, lng: null }, dest)} className="btn sm ghost" icon="pin">
-                    Ver zona
+                    Buscar en esta zona
                   </ExtLink>
                 </div>
               </article>
@@ -126,17 +117,18 @@ export function StayTab({ trip, dest }: { trip: Trip; dest: Destination }) {
                     {p.zone && <span>{p.zone}</span>}
                     {p.price && <span>{p.price}</span>}
                   </p>
-                  <h4>{p.name}</h4>
+                  <h3>{p.name}</h3>
                   <p>{p.why}</p>
                   <div className="it-actions">
-                    {p.url && (
+                    {p.url ? (
                       <ExtLink href={p.url} className="btn sm" icon="globe">
                         Su web
                       </ExtLink>
+                    ) : (
+                      <ExtLink href={mapsPlace({ name: p.name, lat: null, lng: null }, dest)} className="btn sm" icon="pin">
+                        Ver en Google Maps
+                      </ExtLink>
                     )}
-                    <ExtLink href={mapsPlace({ name: p.name, lat: null, lng: null }, dest)} className="btn sm ghost" icon="pin">
-                      Ver en el mapa
-                    </ExtLink>
                     <button
                       className="btn sm ghost"
                       onClick={() => {

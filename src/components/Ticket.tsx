@@ -33,6 +33,7 @@ export function Ticket({
   stub,
   muted,
   small,
+  mini,
   children,
 }: {
   name: string;
@@ -41,11 +42,13 @@ export function Ticket({
   stub?: Stub;
   muted?: boolean;
   small?: boolean;
+  /** Versión baja, para encabezar las pestañas del viaje */
+  mini?: boolean;
   children?: ReactNode;
 }) {
   const longName = name.length > 8;
   return (
-    <div className={`ticket${muted ? ' muted' : ''}${small ? ' small' : ''}`}>
+    <div className={`ticket${muted ? ' muted' : ''}${small ? ' small' : ''}${mini ? ' mini' : ''}`}>
       <div className="tk-main">
         {place && <p className="tk-place">{place}</p>}
         <p className={`tk-name${longName ? ' long' : ''}`}>{name}</p>

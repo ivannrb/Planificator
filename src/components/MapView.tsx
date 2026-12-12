@@ -47,17 +47,14 @@ function Sketch({ points, onPick }: { points: MapPoint[]; onPick?: (key: string)
     const oy = (H - spanY * s) / 2;
     return (p: MapPoint) => ({ x: ox + (p.lng * k - minX) * s, y: H - (oy + (p.lat - minY) * s) });
   }, [points, W, H]);
-  const pts = points.map((p) => ({ ...p, ...proj(p) }));
+  // Si dos puntos quedan casi encima, solo se escribe el nombre del primero
+  const pts = points
+    .map((p) => ({ ...p, ...proj(p) }))
+    .map((p, i, all) => ({ ...p, quiet: all.slice(0, i).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44) }));
   const route = pts.filter((p) => !p.home);
-  const maxLen = Math.max(10, Math.round(W / 26));
+  const maxLen = Math.max(12, Math.round(W / 22));
   return (
-    <svg ref={ref} className="map sketch" viewBox={`0 0 ${W} ${H}`} style={{ height: H }} role="img" aria-label="Croquis del recorrido del día">
-      <defs>
-        <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-          <path d="M32 0H0V32" fill="none" stroke="currentColor" strokeOpacity=".08" />
-        </pattern>
-      </defs>
-      <rect width={W} height={H} fill="url(#grid)" />
+    <svg ref={ref} className="map sketch" viewBox={`0 0 ${W} ${H}`} style={{ height: H }} role="img" aria-label={`Croquis del recorrido: ${route.map((p) => `${p.label}, ${p.name}`).join('; ')}`}>
       {route.length > 1 && (
         <polyline
           points={route.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -72,12 +69,16 @@ function Sketch({ points, onPick }: { points: MapPoint[]; onPick?: (key: string)
       {pts.map((p) => (
         <g key={p.key} className="sk-pt" onClick={() => onPick?.(p.key)} transform={`translate(${p.x},${p.y})`}>
           <circle r="15" className={p.home ? 'home' : p.done ? 'done' : ''} />
-          <text textAnchor="middle" dy="5">
-            {p.home ? '⌂' : p.label}
-          </text>
-          <text className="sk-name" textAnchor={p.x > W * 0.72 ? 'end' : p.x < W * 0.28 ? 'start' : 'middle'} dx={p.x > W * 0.72 ? 16 : p.x < W * 0.28 ? -16 : 0} dy="32">
+          {p.home ? (
+            <path className="sk-home" d="M-7 1.5 0-5.5l7 7M-4.5-.5V6h9V-.5" />
+          ) : (
+            <text textAnchor="middle" dy="5">
+              {p.label}
+            </text>
+          )}
+          {!p.quiet && <text className="sk-name" textAnchor={p.x > W * 0.72 ? 'end' : p.x < W * 0.28 ? 'start' : 'middle'} dx={p.x > W * 0.72 ? 16 : p.x < W * 0.28 ? -16 : 0} dy="32">
             {p.name.length > maxLen ? p.name.slice(0, maxLen - 1) + '…' : p.name}
-          </text>
+          </text>}
         </g>
       ))}
     </svg>

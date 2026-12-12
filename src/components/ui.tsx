@@ -78,25 +78,40 @@ export function Confirm({
 
 // ---------- Avisos breves ----------
 
-let pushToast: ((t: string) => void) | null = null;
-export const toast = (t: string) => pushToast?.(t);
+type ToastMsg = { text: string; undo?: () => void };
+let pushToast: ((m: ToastMsg) => void) | null = null;
+/** Aviso breve. Con `undo`, muestra un botón «Deshacer» durante unos segundos. */
+export const toast = (text: string, undo?: () => void) => pushToast?.({ text, undo });
 
 export function Toaster() {
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<ToastMsg | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
-    pushToast = (t) => {
-      setMsg(t);
+    pushToast = (m) => {
+      setMsg(m);
       clearTimeout(timer);
-      timer = setTimeout(() => setMsg(''), 3200);
+      timer = setTimeout(() => setMsg(null), m.undo ? 7000 : 3200);
     };
     return () => {
       pushToast = null;
+      clearTimeout(timer);
     };
   }, []);
   return (
-    <div className="toast" role="status" aria-live="polite" data-show={msg ? '1' : '0'}>
-      {msg}
+    <div className={`toast${msg?.undo ? ' has-undo' : ''}`} role="status" aria-live="polite" data-show={msg ? '1' : '0'}>
+      <span>{msg?.text}</span>
+      {msg?.undo && (
+        <button
+          className="toast-undo"
+          onClick={() => {
+            msg.undo?.();
+            setMsg({ text: 'Deshecho' });
+            setTimeout(() => setMsg(null), 1600);
+          }}
+        >
+          Deshacer
+        </button>
+      )}
     </div>
   );
 }
